@@ -1,26 +1,28 @@
--- 1. 创建员工表 (Artists)
+-- 1. 创建员工表 (Employees)
 CREATE TABLE `employees` (
-                            `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
-                            `name` varchar(32) COLLATE utf8mb4_bin NOT NULL COMMENT '姓名',
-                            `username` varchar(32) COLLATE utf8mb4_bin NOT NULL COMMENT '用户名',
-                            `password` varchar(64) COLLATE utf8mb4_bin NOT NULL COMMENT '密码',
-                            `phone` varchar(11) COLLATE utf8mb4_bin NOT NULL COMMENT '手机号',
-                            `sex` varchar(2) COLLATE utf8mb4_bin NOT NULL COMMENT '性别',
-                            `id_number` varchar(18) COLLATE utf8mb4_bin NOT NULL COMMENT '身份证号',
-                            `status` int NOT NULL DEFAULT '1' COMMENT '状态 0:禁用，1:启用',
-                            `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-                            `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-                            `create_user` bigint DEFAULT NULL COMMENT '创建人',
-                            `update_user` bigint DEFAULT NULL COMMENT '修改人',
-                            PRIMARY KEY (`id`),
-                            UNIQUE KEY `idx_username` (`username`)
+                             `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
+                             `name` varchar(32) COLLATE utf8mb4_bin NOT NULL COMMENT '姓名',
+                             `username` varchar(32) COLLATE utf8mb4_bin NOT NULL COMMENT '用户名',
+                             `password` varchar(64) COLLATE utf8mb4_bin NOT NULL COMMENT '密码',
+                             `phone` varchar(11) COLLATE utf8mb4_bin NOT NULL COMMENT '手机号',
+                             `sex` varchar(2) COLLATE utf8mb4_bin NOT NULL COMMENT '性别',
+                             `id_number` varchar(18) COLLATE utf8mb4_bin NOT NULL COMMENT '身份证号',
+                             `status` int NOT NULL DEFAULT '1' COMMENT '状态 0:禁用，1:启用',
+                             `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+                             `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+                             `create_user` bigint DEFAULT NULL COMMENT '创建人',
+                             `update_user` bigint DEFAULT NULL COMMENT '修改人',
+                             PRIMARY KEY (`id`),
+                             UNIQUE KEY `idx_username` (`username`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='员工信息表';
+
+INSERT INTO `employees` VALUES (1,'管理员','admin','123456','13812312312','1','110101199001010047',1,'2025-05-10 15:51:20','2025-05-11 09:16:20',10,1);
 
 -- 2. 创建歌手表 (Artists)
 CREATE TABLE `artists` (
                            `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
                            `name` varchar(32) COLLATE utf8mb4_bin NOT NULL COMMENT '歌手姓名',
-                           `gender` varchar(2) COLLATE utf8mb4_bin NOT NULL COMMENT '性别',
+                           `gender` varchar(2) COLLATE utf8mb4_bin NOT NULL COMMENT '歌手性别/类别 女：0 男：1 团队：2',
                            `birth_date` date NOT NULL COMMENT '出生日期',
                            `introduction` text COLLATE utf8mb4_bin COMMENT '歌手简介',
                            `create_time` datetime DEFAULT NULL COMMENT '创建时间',
@@ -44,7 +46,7 @@ CREATE TABLE `albums` (
                           `update_user` bigint DEFAULT NULL COMMENT '修改人',
                           PRIMARY KEY (`id`),
                           KEY `idx_artist_id` (`artist_id`),
-                          CONSTRAINT `fk_albums_artist_id` FOREIGN KEY (`artist_id`) REFERENCES `artists` (`id`) ON DELETE SET NULL
+                          CONSTRAINT `fk_albums_artist_id` FOREIGN KEY (`artist_id`) REFERENCES `artists` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='专辑信息表';
 
 -- 4. 创建音乐表 (Music)
@@ -57,8 +59,6 @@ CREATE TABLE `music` (
                          `language` varchar(50) COLLATE utf8mb4_bin DEFAULT NULL COMMENT '语言',
                          `play_times` int DEFAULT '0' COMMENT '播放次数',
                          `uploader_id` bigint DEFAULT NULL COMMENT '上传该音乐的员工ID',
-                         `status` int NOT NULL DEFAULT '0' COMMENT '审核状态 (0:待审核, 1:已通过, 2:未通过)',
-                         `admin_comments` text COLLATE utf8mb4_bin COMMENT '管理员审核意见',
                          `create_time` datetime DEFAULT NULL COMMENT '创建时间',
                          `update_time` datetime DEFAULT NULL COMMENT '更新时间',
                          `create_user` bigint DEFAULT NULL COMMENT '创建人',
@@ -67,9 +67,9 @@ CREATE TABLE `music` (
                          KEY `idx_artist_id` (`artist_id`),
                          KEY `idx_album_id` (`album_id`),
                          KEY `idx_uploader_id` (`uploader_id`),
-                         CONSTRAINT `fk_music_album_id` FOREIGN KEY (`album_id`) REFERENCES `albums` (`id`) ON DELETE SET NULL,
-                         CONSTRAINT `fk_music_artist_id` FOREIGN KEY (`artist_id`) REFERENCES `artists` (`id`) ON DELETE SET NULL,
-                         CONSTRAINT `fk_music_uploader_id` FOREIGN KEY (`uploader_id`) REFERENCES `employee` (`id`) ON DELETE SET NULL
+                         CONSTRAINT `fk_music_album_id` FOREIGN KEY (`album_id`) REFERENCES `albums` (`id`),
+                         CONSTRAINT `fk_music_artist_id` FOREIGN KEY (`artist_id`) REFERENCES `artists` (`id`),
+                         CONSTRAINT `fk_music_uploader_id` FOREIGN KEY (`uploader_id`) REFERENCES `employees` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='音乐信息表';
 
 -- 5. 创建音乐分类表 (Categories)
@@ -88,3 +88,10 @@ CREATE TABLE `music_categories` (
                                     CONSTRAINT `fk_mc_category_id` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE,
                                     CONSTRAINT `fk_mc_music_id` FOREIGN KEY (`music_id`) REFERENCES `music` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='音乐与分类关联表';
+
+-- 7. 创建歌手专辑音乐总数表 (Nums)
+CREATE TABLE `Nums` (
+                        `artists_num` bigint NOT NULL COMMENT '歌手总数',
+                        `albums_id` bigint NOT NULL COMMENT '专辑总数',
+                        `music_id` bigint NOT NULL COMMENT '音乐总数'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='歌手专辑音乐总数表';
