@@ -1,0 +1,65 @@
+body {
+  background: #f5f6fa;
+  font-family: 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+}
+.el-card {
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0001;
+}
+.el-header.main-header.no-radius.no-margin {
+  background: #ffd600 !important;
+  color: #23272e;
+  font-weight: bold;
+  font-size: 18px;
+  height: 60px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f0f0f0;
+  padding: 0 32px;
+  box-sizing: border-box;
+  border-radius: 0;
+  margin-bottom: 0;
+  margin-top: 0;
+}
+.el-aside {
+  background: #23272e !important;
+  color: #fff;
+  min-height: 100vh;
+}
+.el-menu {
+  background: #23272e !important;
+  color: #fff;
+  border-right: none;
+}
+.el-menu-item {
+  color: #fff !important;
+}
+.el-menu-item.is-active, .el-menu-item:hover {
+  background: #ffd600 !important;
+  color: #23272e !important;
+}
+.logo-bar {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: bold;
+  color: #ffd600;
+  letter-spacing: 2px;
+  background: #23272e;
+}
+.sidebar-no-padding {
+  padding: 0 !important;
+}
+.sidebar-icon {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  min-height: 14px !important;
+  max-width: 14px !important;
+  max-height: 14px !important;
+  display: inline-block;
+  vertical-align: middle;
+} 
