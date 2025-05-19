@@ -22,6 +22,9 @@ const formData = reactive<Omit<Artist, 'id'> & { id?: number }>({
   introduction: ''
 })
 const searchName = ref('')
+const searchGender = ref('')  // 新增：性别搜索条件
+const startBirthDate = ref('')  // 新增：开始日期
+const endBirthDate = ref('')  // 新增：截止日期
 
 // 重置表单
 function resetForm() {
@@ -105,6 +108,15 @@ function handleSearch() {
   fetchArtists()
 }
 
+// 重置搜索
+function resetSearch() {  // 新增重置函数
+  searchName.value = ''
+  searchGender.value = ''
+  startBirthDate.value = ''
+  endBirthDate.value = ''
+  fetchArtists()
+}
+
 // 获取歌手列表
 function fetchArtists() {
   isLoading.value = true
@@ -118,12 +130,15 @@ function fetchArtists() {
       { id: 5, name: '张惠妹', gender: '女', birthDate: '1972-08-09', introduction: '台湾著名原住民歌手' }
     ]
     
-    // 根据搜索条件过滤
-    if (searchName.value) {
-      artists.value = mockData.filter(item => item.name.includes(searchName.value))
-    } else {
-      artists.value = mockData
-    }
+    // 根据搜索条件过滤（新增性别和日期区间过滤）
+    artists.value = mockData.filter(item => {
+      const nameMatch = searchName.value ? item.name.includes(searchName.value) : true
+      const genderMatch = searchGender.value ? item.gender === searchGender.value : true
+      const birthDate = new Date(item.birthDate)
+      const startMatch = startBirthDate.value ? birthDate >= new Date(startBirthDate.value) : true
+      const endMatch = endBirthDate.value ? birthDate <= new Date(endBirthDate.value) : true
+      return nameMatch && genderMatch && startMatch && endMatch
+    })
     
     isLoading.value = false
   }, 800)
@@ -137,8 +152,29 @@ onMounted(fetchArtists)
     <el-card>
       <div class="toolbar">
         <div class="search-area">
-          <el-input v-model="searchName" placeholder="歌手姓名" clearable />
+          <el-input v-model="searchName" placeholder="歌手姓名" clearable style="width: 200px;" />
+          <el-select v-model="searchGender" placeholder="选择性别" style="width: 120px;">
+            <el-option label="男" value="男" />
+            <el-option label="女" value="女" />
+          </el-select>
+          <el-date-picker 
+            v-model="startBirthDate" 
+            type="date" 
+            placeholder="开始日期" 
+            format="YYYY-MM-DD" 
+            value-format="YYYY-MM-DD" 
+            style="width: 160px;" 
+          />
+          <el-date-picker 
+            v-model="endBirthDate" 
+            type="date" 
+            placeholder="截止日期" 
+            format="YYYY-MM-DD" 
+            value-format="YYYY-MM-DD" 
+            style="width: 160px;" 
+          />
           <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button @click="resetSearch">重置</el-button>  <!-- 新增重置按钮 -->
         </div>
         <el-button type="success" @click="handleAdd">新增歌手</el-button>
       </div>
@@ -211,4 +247,4 @@ onMounted(fetchArtists)
   display: flex;
   gap: 10px;
 }
-</style> 
+</style>

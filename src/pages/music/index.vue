@@ -32,6 +32,10 @@ const formData = reactive<Omit<Music, 'id'> & { id?: number }>({
 const searchTitle = ref('')
 const searchArtist = ref('')
 const searchStatus = ref('')
+const searchAlbum = ref('') // 新增专辑搜索
+const searchCategory = ref('') // 新增分类搜索
+const startReleaseDate = ref('') // 新增开始日期
+const endReleaseDate = ref('') // 新增截止日期
 
 const statusOptions = [
   { value: '待审核', label: '待审核' },
@@ -70,7 +74,7 @@ function handleAdd() {
     ElMessage.warning('您没有编辑权限')
     return
   }
-  
+
   resetForm()
   dialogTitle.value = '新增音乐'
   isEdit.value = false
@@ -83,7 +87,7 @@ function handleEdit(row: Music) {
     ElMessage.warning('您没有编辑权限')
     return
   }
-  
+
   dialogTitle.value = '编辑音乐'
   isEdit.value = true
   formData.id = row.id
@@ -103,7 +107,7 @@ function handleDelete(id: number) {
     ElMessage.warning('您没有编辑权限')
     return
   }
-  
+
   ElMessageBox.confirm('确认删除该音乐信息?', '提示', {
     confirmButtonText: '确认',
     cancelButtonText: '取消',
@@ -111,7 +115,7 @@ function handleDelete(id: number) {
   }).then(() => {
     musicList.value = musicList.value.filter(item => item.id !== id)
     ElMessage.success('删除成功')
-  }).catch(() => {})
+  }).catch(() => { })
 }
 
 // 提交表单
@@ -120,7 +124,7 @@ function submitForm() {
     ElMessage.warning('音乐名称不能为空')
     return
   }
-  
+
   if (!formData.artist) {
     ElMessage.warning('歌手不能为空')
     return
@@ -162,7 +166,7 @@ function submitForm() {
     })
     ElMessage.success('添加成功')
   }
-  
+
   dialogVisible.value = false
 }
 
@@ -172,12 +176,12 @@ function handleBatchApprove() {
     ElMessage.warning('您没有审核权限')
     return
   }
-  
+
   if (selectedRows.value.length === 0) {
     ElMessage.warning('请至少选择一条记录')
     return
   }
-  
+
   ElMessageBox.confirm(`确认批量通过选中的 ${selectedRows.value.length} 条记录?`, '提示', {
     confirmButtonText: '确认',
     cancelButtonText: '取消',
@@ -191,7 +195,7 @@ function handleBatchApprove() {
     })
     ElMessage.success('操作成功')
     selectedRows.value = []
-  }).catch(() => {})
+  }).catch(() => { })
 }
 
 // 搜索功能
@@ -204,6 +208,10 @@ function resetSearch() {
   searchTitle.value = ''
   searchArtist.value = ''
   searchStatus.value = ''
+  searchAlbum.value = '' // 新增专辑重置
+  searchCategory.value = '' // 新增分类重置
+  startReleaseDate.value = '' // 新增开始日期重置
+  endReleaseDate.value = '' // 新增截止日期重置
   fetchMusic()
 }
 
@@ -217,22 +225,41 @@ function fetchMusic() {
   isLoading.value = true
   // 模拟API调用
   setTimeout(() => {
+    // 这里应该是实际的API调用，现在使用模拟数据
     const mockData = [
-      { id: 1, title: '七里香', artist: '周杰伦', album: '七里香', duration: '4:59', releaseDate: '2004-08-03', status: '已通过', category: '流行' },
-      { id: 2, title: '光年之外', artist: '邓紫棋', album: '新的心跳', duration: '3:55', releaseDate: '2016-12-30', status: '待审核', category: '流行' },
-      { id: 3, title: '晴天', artist: '周杰伦', album: '叶惠美', duration: '4:29', releaseDate: '2003-07-31', status: '已通过', category: '流行' },
-      { id: 4, title: '麦芽糖', artist: '陈奕迅', album: '认了吧', duration: '3:38', releaseDate: '2007-11-23', status: '已拒绝', category: '摇滚' },
-      { id: 5, title: '修炼爱情', artist: '林俊杰', album: '因你而在', duration: '4:43', releaseDate: '2014-03-17', status: '待审核', category: '民谣' }
+      { id: 1, title: '七里香', artist: '周杰伦', album: '七里香', duration: '4:26', releaseDate: '2004-08-03', status: '已通过', category: '流行' },
+      { id: 2, title: '晴天', artist: '周杰伦', album: '叶惠美', duration: '4:28', releaseDate: '2003-07-31', status: '已通过', category: '流行' },
+      { id: 3, title: '光年之外', artist: '邓紫棋', album: '新的心跳', duration: '3:58', releaseDate: '2016-12-27', status: '待审核', category: '流行' }
     ]
     
-    // 根据搜索条件过滤
-    musicList.value = mockData.filter(item => {
-      const matchTitle = !searchTitle.value || item.title.includes(searchTitle.value)
-      const matchArtist = !searchArtist.value || item.artist.includes(searchArtist.value)
-      const matchStatus = !searchStatus.value || item.status === searchStatus.value
-      return matchTitle && matchArtist && matchStatus
-    })
-    
+    let filteredData = mockData
+
+    // 现有过滤条件
+    if (searchTitle.value) {
+      filteredData = filteredData.filter(item => item.title.includes(searchTitle.value))
+    }
+    if (searchArtist.value) {
+      filteredData = filteredData.filter(item => item.artist.includes(searchArtist.value))
+    }
+    if (searchStatus.value) {
+      filteredData = filteredData.filter(item => item.status === searchStatus.value)
+    }
+
+    // 新增过滤条件
+    if (searchAlbum.value) { // 专辑过滤
+      filteredData = filteredData.filter(item => item.album.includes(searchAlbum.value))
+    }
+    if (searchCategory.value) { // 分类过滤
+      filteredData = filteredData.filter(item => item.category === searchCategory.value)
+    }
+    if (startReleaseDate.value) { // 开始日期过滤
+      filteredData = filteredData.filter(item => item.releaseDate >= startReleaseDate.value)
+    }
+    if (endReleaseDate.value) { // 截止日期过滤
+      filteredData = filteredData.filter(item => item.releaseDate <= endReleaseDate.value)
+    }
+
+    musicList.value = filteredData
     isLoading.value = false
   }, 800)
 }
@@ -247,6 +274,27 @@ onMounted(fetchMusic)
         <div class="search-area">
           <el-input v-model="searchTitle" placeholder="歌曲名称" clearable style="width: 180px;" />
           <el-input v-model="searchArtist" placeholder="歌手姓名" clearable style="width: 180px;" />
+          <el-input v-model="searchAlbum" placeholder="专辑名称" clearable style="width: 180px;" /> <!-- 新增专辑搜索 -->
+          <!-- 调整日期搜索到音乐分类前 -->
+          <el-date-picker
+            v-model="startReleaseDate"
+            type="date"
+            placeholder="发行开始日期"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            style="width: 180px;"
+          />
+          <el-date-picker
+            v-model="endReleaseDate"
+            type="date"
+            placeholder="发行截止日期"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            style="width: 180px;"
+          />
+          <el-select v-model="searchCategory" placeholder="音乐分类" clearable style="width: 150px;"> <!-- 新增分类搜索 -->
+            <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
           <el-select v-model="searchStatus" placeholder="审核状态" clearable style="width: 120px;">
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
@@ -258,13 +306,9 @@ onMounted(fetchMusic)
           <el-button v-permission="'review'" type="warning" @click="handleBatchApprove">批量通过</el-button>
         </div>
       </div>
-      
-      <el-table 
-        :data="musicList" 
-        v-loading="isLoading" 
-        style="width: 100%; margin-top: 20px;"
-        @selection-change="handleSelectionChange"
-      >
+
+      <el-table :data="musicList" v-loading="isLoading" style="width: 100%; margin-top: 20px;"
+        @selection-change="handleSelectionChange">
         <el-table-column v-if="canReview" type="selection" width="55" />
         <el-table-column prop="title" label="歌曲名称" show-overflow-tooltip />
         <el-table-column prop="artist" label="歌手" show-overflow-tooltip />
@@ -274,9 +318,7 @@ onMounted(fetchMusic)
         <el-table-column prop="category" label="分类" width="80" />
         <el-table-column prop="status" label="审核状态" width="100">
           <template #default="{ row }">
-            <el-tag
-              :type="row.status === '已通过' ? 'success' : row.status === '待审核' ? 'warning' : 'danger'"
-            >
+            <el-tag :type="row.status === '已通过' ? 'success' : row.status === '待审核' ? 'warning' : 'danger'">
               {{ row.status }}
             </el-tag>
           </template>
@@ -313,14 +355,8 @@ onMounted(fetchMusic)
           </el-select>
         </el-form-item>
         <el-form-item label="发行日期">
-          <el-date-picker
-            v-model="formData.releaseDate"
-            type="date"
-            placeholder="选择日期"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            style="width: 100%;"
-          />
+          <el-date-picker v-model="formData.releaseDate" type="date" placeholder="选择日期" format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD" style="width: 100%;" />
         </el-form-item>
         <el-form-item v-if="canReview" label="审核状态">
           <el-select v-model="formData.status" placeholder="请选择审核状态" style="width: 100%;">
@@ -342,17 +378,20 @@ onMounted(fetchMusic)
 .music-container {
   padding: 0;
 }
+
 .toolbar {
   display: flex;
   justify-content: space-between;
   margin-bottom: 16px;
 }
+
 .search-area {
   display: flex;
   gap: 10px;
 }
+
 .operation-buttons {
   display: flex;
   gap: 10px;
 }
-</style> 
+</style>

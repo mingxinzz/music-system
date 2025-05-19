@@ -32,6 +32,7 @@ const formData = reactive<Omit<Employee, 'id'> & { id?: number }>({
 
 // 搜索条件
 const searchName = ref('')
+const searchUserName = ref('')
 const searchStatus = ref('')
 
 // 角色选项
@@ -158,6 +159,7 @@ function handleSearch() {
 // 重置搜索
 function resetSearch() {
   searchName.value = ''
+  searchUserName.value = ''
   searchStatus.value = ''
   fetchEmployees()
 }
@@ -176,9 +178,19 @@ function fetchEmployees() {
     
     // 根据搜索条件过滤
     employees.value = mockData.filter(item => {
-      const nameMatch = !searchName.value || item.name.includes(searchName.value) || item.username.includes(searchName.value)
-      const statusMatch = searchStatus.value === '' || String(item.status) === searchStatus.value
-      return nameMatch && statusMatch
+      const hasNameSearch = searchName.value.trim() !== ''
+      const hasUsernameSearch = searchUserName.value.trim() !== ''
+      if (hasNameSearch && hasUsernameSearch) {
+        return item.name.includes(searchName.value) && 
+               item.username.includes(searchUserName.value)
+      }else if (hasNameSearch) {
+        return item.name.includes(searchName.value)
+      }else if (hasUsernameSearch) {
+        return item.username.includes(searchUserName.value)
+      }
+      return true
+    }).filter(item => {
+      return searchStatus.value === '' || String(item.status) === searchStatus.value
     })
     
     isLoading.value = false
@@ -193,7 +205,8 @@ onMounted(fetchEmployees)
     <el-card>
       <div class="toolbar">
         <div class="search-area">
-          <el-input v-model="searchName" placeholder="姓名/用户名" clearable style="width: 200px;" />
+          <el-input v-model="searchName" placeholder="姓名" clearable style="width: 200px;" />
+          <el-input v-model="searchUserName" placeholder="用户名" clearable style="width: 200px;" />
           <el-select v-model="searchStatus" placeholder="状态" clearable style="width: 120px;">
             <el-option label="启用" value="1" />
             <el-option label="禁用" value="0" />

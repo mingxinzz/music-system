@@ -25,6 +25,8 @@ const formData = reactive<Omit<Album, 'id'> & { id?: number }>({
 })
 const searchTitle = ref('')
 const searchArtist = ref('')
+const startReleaseDate = ref('') // 新增：开始日期
+const endReleaseDate = ref('') // 新增：截止日期
 
 // 重置表单
 function resetForm() {
@@ -121,6 +123,8 @@ function handleSearch() {
 function resetSearch() {
   searchTitle.value = ''
   searchArtist.value = ''
+  startReleaseDate.value = '' // 重置开始日期
+  endReleaseDate.value = '' // 重置截止日期
   fetchAlbums()
 }
 
@@ -129,23 +133,38 @@ function fetchAlbums() {
   isLoading.value = true
   // 模拟API调用
   setTimeout(() => {
+    // 这里应该是实际的API调用，现在使用模拟数据
     const mockData = [
-      { id: 1, title: '范特西', artist: '周杰伦', releaseDate: '2001-09-20', introduction: '周杰伦第二张专辑', coverUrl: 'https://example.com/cover1.jpg' },
-      { id: 2, title: '摩天动物园', artist: '邓紫棋', releaseDate: '2019-12-27', introduction: '邓紫棋第七张专辑', coverUrl: 'https://example.com/cover2.jpg' },
-      { id: 3, title: '七里香', artist: '周杰伦', releaseDate: '2004-08-03', introduction: '周杰伦第五张专辑', coverUrl: 'https://example.com/cover3.jpg' },
-      { id: 4, title: '18', artist: '陈奕迅', releaseDate: '2003-06-30', introduction: '陈奕迅第八张专辑', coverUrl: 'https://example.com/cover4.jpg' },
-      { id: 5, title: '新地球', artist: '林俊杰', releaseDate: '2014-12-26', introduction: '林俊杰第12张专辑', coverUrl: 'https://example.com/cover5.jpg' }
+      { id: 1, title: '七里香', artist: '周杰伦', releaseDate: '2004-08-03', introduction: '周杰伦第五张专辑', coverUrl: '' },
+      { id: 2, title: '魔杰座', artist: '周杰伦', releaseDate: '2008-10-14', introduction: '周杰伦第九张专辑', coverUrl: '' },
+      { id: 3, title: '范特西', artist: '周杰伦', releaseDate: '2001-09-14', introduction: '周杰伦第二张专辑', coverUrl: '' },
+      { id: 4, title: '新的心跳', artist: '邓紫棋', releaseDate: '2015-12-18', introduction: '邓紫棋专辑', coverUrl: '' },
+      { id: 5, title: '18', artist: '陈奕迅', releaseDate: '2020-01-10', introduction: '陈奕迅专辑', coverUrl: '' }
     ]
     
     // 根据搜索条件过滤
-    albums.value = mockData.filter(item => {
-      const matchTitle = !searchTitle.value || item.title.includes(searchTitle.value)
-      const matchArtist = !searchArtist.value || item.artist.includes(searchArtist.value)
-      return matchTitle && matchArtist
-    })
+    let filteredData = mockData
     
+    if (searchTitle.value) {
+      filteredData = filteredData.filter(item => item.title.includes(searchTitle.value))
+    }
+    
+    if (searchArtist.value) {
+      filteredData = filteredData.filter(item => item.artist.includes(searchArtist.value))
+    }
+    
+    // 添加日期范围过滤
+    if (startReleaseDate.value) {
+      filteredData = filteredData.filter(item => item.releaseDate >= startReleaseDate.value)
+    }
+    
+    if (endReleaseDate.value) {
+      filteredData = filteredData.filter(item => item.releaseDate <= endReleaseDate.value)
+    }
+    
+    albums.value = filteredData
     isLoading.value = false
-  }, 800)
+  }, 500)
 }
 
 onMounted(fetchAlbums)
@@ -158,6 +177,23 @@ onMounted(fetchAlbums)
         <div class="search-area">
           <el-input v-model="searchTitle" placeholder="专辑名称" clearable style="width: 200px;" />
           <el-input v-model="searchArtist" placeholder="歌手姓名" clearable style="width: 200px;" />
+          <!-- 添加日期范围选择器 -->
+          <el-date-picker
+            v-model="startReleaseDate"
+            type="date"
+            placeholder="开始日期"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            style="width: 180px;"
+          />
+          <el-date-picker
+            v-model="endReleaseDate"
+            type="date"
+            placeholder="截止日期"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            style="width: 180px;"
+          />
           <el-button type="primary" @click="handleSearch">搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
         </div>
@@ -238,4 +274,4 @@ onMounted(fetchAlbums)
   display: flex;
   gap: 10px;
 }
-</style> 
+</style>
