@@ -1,6 +1,22 @@
 show databases ;
 create database music_db;
 use music_db;
+-- 三类用户
+-- 1.管理员用户
+CREATE USER 'admin'@'%' IDENTIFIED BY '268114@Zz';
+GRANT ALL PRIVILEGES ON *.* TO 'admin'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+
+-- 2.操作员用户
+CREATE USER 'operator'@'%' IDENTIFIED BY '268114@Zz';
+GRANT SELECT, INSERT, UPDATE, DELETE ON music_db.* TO 'operator'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+
+-- 3.普通用户
+CREATE USER 'users'@'%' IDENTIFIED BY '268114@Zz';
+GRANT SELECT ON music_db.* TO 'users'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+
 select user, host from mysql.user;
 
 -- 1. 创建员工表 (Employees)
@@ -367,3 +383,4 @@ CREATE INDEX idx_title_release_date ON albums(title, release_date);
 ALTER TABLE music ADD FULLTEXT INDEX ft_title(title);  -- MySQL全文索引
 -- 优化按发行时间和播放次数的排序
 CREATE INDEX idx_release_play_times ON music(release_date, play_times DESC);
+
