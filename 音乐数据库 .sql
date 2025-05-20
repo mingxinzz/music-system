@@ -16,7 +16,6 @@ FLUSH PRIVILEGES;
 CREATE USER 'users'@'%' IDENTIFIED BY '268114@Zz';
 GRANT SELECT ON music_db.* TO 'users'@'%' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
-
 select user, host from mysql.user;
 
 -- 1. 创建员工表 (Employees)
@@ -38,14 +37,14 @@ CREATE TABLE `employees` (
                              UNIQUE KEY `idx_username` (`username`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='员工信息表';
 
-INSERT INTO `employees` VALUES (1,'管理员','admin','123456','13812312312','1','110101199001010047',1,0,'2025-05-10 15:51:20','2025-05-11 09:16:20',10,1);
+INSERT INTO `employees` VALUES (1,'管理员','admin','e10adc3949ba59abbe56e057f20f883e','13812312312','1','110101199001010047',1,0,'2025-05-10 15:51:20','2025-05-11 09:16:20',10,1);
 select * from employees;
 
 -- 2. 创建歌手表 (Artists)
 CREATE TABLE `artists` (
                            `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
                            `name` varchar(32) COLLATE utf8mb4_bin NOT NULL COMMENT '歌手姓名',
-                           `gender` varchar(2) COLLATE utf8mb4_bin NOT NULL COMMENT '歌手性别/类别 女:0 男:1 团队:2',
+                           `gender` varchar(2) COLLATE utf8mb4_bin NOT NULL COMMENT '歌手性别/类别 女:0, 男:1, 团队:2',
                            `birth_date` date NOT NULL COMMENT '出生日期',
                            `introduction` text COLLATE utf8mb4_bin COMMENT '歌手简介',
                            `create_time` datetime DEFAULT NULL COMMENT '创建时间',
@@ -56,14 +55,14 @@ CREATE TABLE `artists` (
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='歌手信息表';
 
 INSERT INTO `artists` (`name`, `gender`, `birth_date`, `introduction`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                       ('周杰伦', '1', '1979-01-18', '台湾著名歌手、作曲人、作词人、导演，华语流行乐坛代表人物。', NOW(), NOW(), 1, 1),
-                                                                                                                                       ('林俊杰', '1', '1981-03-27', '新加坡著名歌手、词曲创作人，拥有"行走的CD"美誉。', NOW(), NOW(), 1, 1),
-                                                                                                                                       ('邓紫棋', '0', '1991-08-16', '香港创作型女歌手，以其独特的嗓音和创作才华闻名。', NOW(), NOW(), 1, 1),
-                                                                                                                                       ('陈奕迅', '1', '1974-07-27', '香港著名歌手、演员，被誉为"歌神"接班人。', NOW(), NOW(), 1, 1),
-                                                                                                                                       ('Coldplay', '2', '1996-01-08', '英国摇滚乐队，全球最受欢迎的音乐团体之一。', NOW(), NOW(), 1, 1),
-                                                                                                                                       ('李荣浩', '1', '1985-07-11', '中国内地创作型男歌手，全能音乐人。', NOW(), NOW(), 1, 1),
-                                                                                                                                       ('张惠妹', '0', '1972-08-09', '台湾著名歌手，华语乐坛天后级人物。', NOW(), NOW(), 1, 1),
-                                                                                                                                       ('Beyond', '2', '1983-01-01', '香港传奇摇滚乐队，已故主唱黄家驹为核心。', NOW(), NOW(), 1, 1);
+('周杰伦', '1', '1979-01-18', '台湾著名歌手、作曲人、作词人、导演，华语流行乐坛代表人物。', NOW(), NOW(), 1, 1),
+('林俊杰', '1', '1981-03-27', '新加坡著名歌手、词曲创作人，拥有"行走的CD"美誉。', NOW(), NOW(), 1, 1),
+('邓紫棋', '0', '1991-08-16', '香港创作型女歌手，以其独特的嗓音和创作才华闻名。', NOW(), NOW(), 1, 1),
+('陈奕迅', '1', '1974-07-27', '香港著名歌手、演员，被誉为"歌神"接班人。', NOW(), NOW(), 1, 1),
+('Coldplay', '2', '1996-01-08', '英国摇滚乐队，全球最受欢迎的音乐团体之一。', NOW(), NOW(), 1, 1),
+('李荣浩', '1', '1985-07-11', '中国内地创作型男歌手，全能音乐人。', NOW(), NOW(), 1, 1),
+('张惠妹', '0', '1972-08-09', '台湾著名歌手，华语乐坛天后级人物。', NOW(), NOW(), 1, 1),
+('Beyond', '2', '1983-01-01', '香港传奇摇滚乐队，已故主唱黄家驹为核心。', NOW(), NOW(), 1, 1);
 
 SELECT * FROM `artists` ORDER BY `id`;
 
@@ -75,6 +74,8 @@ CREATE TABLE `albums` (
                           `release_date` date NOT NULL COMMENT '发行时间',
                           `introduction` text COLLATE utf8mb4_bin COMMENT '专辑简介',
                           `cover_image_path` varchar(255) COLLATE utf8mb4_bin DEFAULT NULL COMMENT '专辑封面图片存储路径',
+                          `status` int NOT NULL DEFAULT '0' COMMENT '审核状态 0:待审核, 1:已通过, 2:未通过',
+                          `rejection_reason` varchar(255) COLLATE utf8_bin DEFAULT '-' COMMENT '拒绝原因',
                           `create_time` datetime DEFAULT NULL COMMENT '创建时间',
                           `update_time` datetime DEFAULT NULL COMMENT '更新时间',
                           `create_user` bigint DEFAULT NULL COMMENT '创建人',
@@ -86,51 +87,51 @@ CREATE TABLE `albums` (
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='专辑信息表';
 
 -- 为周杰伦创建专辑
-INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                            (1, 'Jay', '2000-11-07', '周杰伦首张个人专辑，开创华语流行音乐新风格', NOW(), NOW(), 1, 1),
-                                                                                                                                            (1, '范特西', '2001-09-20', '周杰伦第二张专辑，奠定其音乐风格', NOW(), NOW(), 1, 1),
-                                                                                                                                            (1, '叶惠美', '2003-07-31', '以周杰伦母亲名字命名，包含《东风破》等经典', NOW(), NOW(), 1, 1);
+INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+(1, 'Jay', '2000-11-07', '周杰伦首张个人专辑，开创华语流行音乐新风格', 1, '-', NOW(), NOW(), 1, 1),
+(1, '范特西', '2001-09-20', '周杰伦第二张专辑，奠定其音乐风格', 1, '-', NOW(), NOW(), 1, 1),
+(1, '叶惠美', '2003-07-31', '以周杰伦母亲名字命名，包含《东风破》等经典', 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为林俊杰创建专辑
-INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                            (2, '乐行者', '2003-04-10', '林俊杰首张创作专辑', NOW(), NOW(), 1, 1),
-                                                                                                                                            (2, '第二天堂', '2004-06-04', '包含《江南》等经典歌曲', NOW(), NOW(), 1, 1),
-                                                                                                                                            (2, '西界', '2007-06-29', '林俊杰音乐风格转变之作', NOW(), NOW(), 1, 1);
+INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+(2, '乐行者', '2003-04-10', '林俊杰首张创作专辑', 1, '-', NOW(), NOW(), 1, 1),
+(2, '第二天堂', '2004-06-04', '包含《江南》等经典歌曲', 1, '-', NOW(), NOW(), 1, 1),
+(2, '西界', '2007-06-29', '林俊杰音乐风格转变之作', 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为邓紫棋创建专辑
-INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                            (3, 'G.E.M.', '2008-10-16', '邓紫棋首张EP', NOW(), NOW(), 1, 1),
-                                                                                                                                            (3, '18...', '2009-10-27', '邓紫棋首张正式专辑', NOW(), NOW(), 1, 1),
-                                                                                                                                            (3, '摩天动物园', '2019-12-27', '邓紫棋全创作专辑', NOW(), NOW(), 1, 1);
+INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+(3, 'G.E.M.', '2008-10-16', '邓紫棋首张EP', 1, '-', NOW(), NOW(), 1, 1),
+(3, '18...', '2009-10-27', '邓紫棋首张正式专辑', 1, '-', NOW(), NOW(), 1, 1),
+(3, '摩天动物园', '2019-12-27', '邓紫棋全创作专辑', 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为陈奕迅创建专辑
-INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                            (4, '陈奕迅', '1996-12-11', '陈奕迅首张粤语专辑', NOW(), NOW(), 1, 1),
-                                                                                                                                            (4, 'U-87', '2005-06-07', '被时代周刊评为2005年亚洲最值得购买的专辑', NOW(), NOW(), 1, 1),
-                                                                                                                                            (4, '认了吧', '2007-04-24', '包含《爱情转移》等经典', NOW(), NOW(), 1, 1);
+INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+(4, '陈奕迅', '1996-12-11', '陈奕迅首张粤语专辑', 1, '-', NOW(), NOW(), 1, 1),
+(4, 'U-87', '2005-06-07', '被时代周刊评为2005年亚洲最值得购买的专辑', 1, '-', NOW(), NOW(), 1, 1),
+(4, '认了吧', '2007-04-24', '包含《爱情转移》等经典', 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为Coldplay创建专辑
-INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                            (5, 'Parachutes', '2000-07-10', 'Coldplay首张专辑，包含Yellow等经典', NOW(), NOW(), 1, 1),
-                                                                                                                                            (5, 'A Rush of Blood to the Head', '2002-08-26', 'Coldplay第二张专辑', NOW(), NOW(), 1, 1);
+INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+(5, 'Parachutes', '2000-07-10', 'Coldplay首张专辑，包含Yellow等经典', 1, '-', NOW(), NOW(), 1, 1),
+(5, 'A Rush of Blood to the Head', '2002-08-26', 'Coldplay第二张专辑', 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为李荣浩创建专辑
-INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                            (6, '模特', '2013-09-16', '李荣浩首张专辑', NOW(), NOW(), 1, 1),
-                                                                                                                                            (6, '李荣浩', '2014-11-28', '同名专辑，包含《喜剧之王》', NOW(), NOW(), 1, 1),
-                                                                                                                                            (6, '耳朵', '2018-10-17', '李荣浩第五张专辑', NOW(), NOW(), 1, 1);
+INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+(6, '模特', '2013-09-16', '李荣浩首张专辑', 1, '-', NOW(), NOW(), 1, 1),
+(6, '李荣浩', '2014-11-28', '同名专辑，包含《喜剧之王》', 1, '-', NOW(), NOW(), 1, 1),
+(6, '耳朵', '2018-10-17', '李荣浩第五张专辑', 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为张惠妹创建专辑
-INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                            (7, '姐妹', '1996-12-13', '张惠妹首张专辑', NOW(), NOW(), 1, 1),
-                                                                                                                                            (7, 'BAD BOY', '1997-06-11', '张惠妹第二张专辑', NOW(), NOW(), 1, 1),
-                                                                                                                                            (7, '阿密特', '2009-06-26', '张惠妹音乐分身"阿密特"首张专辑', NOW(), NOW(), 1, 1);
+INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+(7, '姐妹', '1996-12-13', '张惠妹首张专辑', 1, '-', NOW(), NOW(), 1, 1),
+(7, 'BAD BOY', '1997-06-11', '张惠妹第二张专辑', 1, '-', NOW(), NOW(), 1, 1),
+(7, '阿密特', '2009-06-26', '张惠妹音乐分身"阿密特"首张专辑', 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为Beyond创建专辑
-INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                            (8, '再见理想', '1986-03-01', 'Beyond自资发行的首张专辑', NOW(), NOW(), 1, 1),
-                                                                                                                                            (8, '秘密警察', '1988-09-06', '包含《大地》《喜欢你》等经典', NOW(), NOW(), 1, 1),
-                                                                                                                                            (8, '乐与怒', '1993-05-14', 'Beyond最后一张完整专辑', NOW(), NOW(), 1, 1);
+INSERT INTO `albums` (`artist_id`, `title`, `release_date`, `introduction`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+(8, '再见理想', '1986-03-01', 'Beyond自资发行的首张专辑', 1, '-', NOW(), NOW(), 1, 1),
+(8, '秘密警察', '1988-09-06', '包含《大地》《喜欢你》等经典', 1, '-', NOW(), NOW(), 1, 1),
+(8, '乐与怒', '1993-05-14', 'Beyond最后一张完整专辑', 1, '-', NOW(), NOW(), 1, 1);
 
 -- 4. 创建音乐表 (Music)
 CREATE TABLE `music` (
@@ -139,8 +140,11 @@ CREATE TABLE `music` (
                          `artist_id` bigint NOT NULL COMMENT '歌曲所属歌手ID',
                          `album_id` bigint NOT NULL COMMENT '歌曲所属专辑ID',
                          `release_date` date NOT NULL COMMENT '发行时间',
+                         `time` varchar(16) COLLATE utf8mb4_bin NOT NULL COMMENT '歌曲时长',
                          `language` varchar(50) COLLATE utf8mb4_bin DEFAULT NULL COMMENT '语言',
                          `play_times` int DEFAULT '0' COMMENT '播放次数',
+                         `status` int NOT NULL DEFAULT '0' COMMENT '审核状态 0:待审核, 1:已通过, 2:未通过',
+                         `rejection_reason` varchar(255) COLLATE utf8_bin DEFAULT '-' COMMENT '拒绝原因',
                          `create_time` datetime DEFAULT NULL COMMENT '创建时间',
                          `update_time` datetime DEFAULT NULL COMMENT '更新时间',
                          `create_user` bigint DEFAULT NULL COMMENT '创建人',
@@ -155,40 +159,40 @@ CREATE TABLE `music` (
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='音乐信息表';
 
 -- 为周杰伦的专辑《Jay》添加歌曲
-INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `language`, `play_times`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                                                 ('可爱女人', 1, 1, '2000-11-07', '国语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('星晴', 1, 1, '2000-11-07', '国语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('黑色幽默', 1, 1, '2000-11-07', '国语', 0, NOW(), NOW(), 1, 1);
+INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `time`, `language`, `play_times`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+('可爱女人', 1, 1, '2000-11-07', '03:34', '国语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('星晴', 1, 1, '2000-11-07', '04:05', '国语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('黑色幽默', 1, 1, '2000-11-07', '05:15', '国语', 0, 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为周杰伦的专辑《范特西》添加歌曲
-INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `language`, `play_times`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                                                 ('爱在西元前', 1, 2, '2001-09-20', '国语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('简单爱', 1, 2, '2001-09-20', '国语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('双截棍', 1, 2, '2001-09-20', '国语', 0, NOW(), NOW(), 1, 1);
+INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `time`, `language`, `play_times`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+('爱在西元前', 1, 2, '2001-09-20', '04:16', '国语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('简单爱', 1, 2, '2001-09-20', '04:50', '国语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('双截棍', 1, 2, '2001-09-20', '03:55', '国语', 0, 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为林俊杰的专辑《乐行者》添加歌曲
-INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `language`, `play_times`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                                                 ('翅膀', 2, 4, '2003-04-10', '国语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('冻结', 2, 4, '2003-04-10', '国语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('就是我', 2, 4, '2003-04-10', '国语', 0, NOW(), NOW(), 1, 1);
+INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `time`, `language`, `play_times`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+('翅膀', 2, 4, '2003-04-10', '04:10', '国语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('冻结', 2, 4, '2003-04-10', '04:33', '国语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('就是我', 2, 4, '2003-04-10', '03:40', '国语', 0, 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为邓紫棋的专辑《G.E.M.》添加歌曲
-INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `language`, `play_times`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                                                 ('睡公主', 3, 7, '2008-10-16', '粤语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('Where Did U Go', 3, 7, '2008-10-16', '粤语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('回忆的沙漏', 3, 7, '2008-10-16', '粤语', 0, NOW(), NOW(), 1, 1);
+INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `time`, `language`, `play_times`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+('睡公主', 3, 7, '2008-10-16', '03:40', '粤语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('Where Did U Go', 3, 7, '2008-10-16', '03:30', '粤语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('回忆的沙漏', 3, 7, '2008-10-16', '04:00', '粤语', 0, 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为Coldplay的专辑《Parachutes》添加歌曲
-INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `language`, `play_times`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                                                 ('Yellow', 5, 13, '2000-07-10', '英语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('Trouble', 5, 13, '2000-07-10', '英语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('Shiver', 5, 13, '2000-07-10', '英语', 0, NOW(), NOW(), 1, 1);
+INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `time`, `language`, `play_times`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+('Yellow', 5, 13, '2000-07-10', '04:31', '英语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('Trouble', 5, 13, '2000-07-10', '03:45', '英语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('Shiver', 5, 13, '2000-07-10', '04:14', '英语', 0, 1, '-', NOW(), NOW(), 1, 1);
 
 -- 为Beyond的专辑《秘密警察》添加歌曲
-INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `language`, `play_times`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
-                                                                                                                                                                 ('大地', 8, 22, '1988-09-06', '粤语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('喜欢你', 8, 22, '1988-09-06', '粤语', 0, NOW(), NOW(), 1, 1),
-                                                                                                                                                                 ('冲开一切', 8, 22, '1988-09-06', '粤语', 0, NOW(), NOW(), 1, 1);
+INSERT INTO `music` (`title`, `artist_id`, `album_id`, `release_date`, `time`, `language`, `play_times`, `status`, `rejection_reason`, `create_time`, `update_time`, `create_user`, `update_user`) VALUES
+('大地', 8, 22, '1988-09-06', '05:12', '粤语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('喜欢你', 8, 22, '1988-09-06', '03:37', '粤语', 0, 1, '-', NOW(), NOW(), 1, 1),
+('冲开一切', 8, 22, '1988-09-06', '04:03', '粤语', 0, 1, '-', NOW(), NOW(), 1, 1);
 
 -- 5. 创建音乐分类表 (Categories)
 CREATE TABLE `categories` (
@@ -263,7 +267,8 @@ CREATE TABLE `Nums` (
                         `music_num` bigint DEFAULT 0 COMMENT '音乐总数'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='歌手专辑音乐总数表';
 
-show triggers ;
+insert into Nums set artists_num = 8, albums_num = 23, music_num = 18;
+
 DROP TRIGGER IF EXISTS after_artist_insert;
 DROP TRIGGER IF EXISTS after_artist_delete;
 DROP TRIGGER IF EXISTS after_album_insert;
@@ -332,7 +337,6 @@ END//
 DELIMITER ;
 
 -- 视图
-select * from artist_stats;
 -- 1. 创建查询歌手专辑数和歌曲数的视图
 CREATE OR REPLACE VIEW artist_stats AS
 SELECT
@@ -351,7 +355,6 @@ FROM
 GROUP BY
     a.id, a.name, a.gender;
 
-select * from category_stats;
 -- 2. 创建查询音乐分类数和歌手数的视图
 CREATE OR REPLACE VIEW category_stats AS
 SELECT
@@ -383,4 +386,3 @@ CREATE INDEX idx_title_release_date ON albums(title, release_date);
 ALTER TABLE music ADD FULLTEXT INDEX ft_title(title);  -- MySQL全文索引
 -- 优化按发行时间和播放次数的排序
 CREATE INDEX idx_release_play_times ON music(release_date, play_times DESC);
-
