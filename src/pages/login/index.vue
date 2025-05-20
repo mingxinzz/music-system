@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useAuthStore } from '../../stores/auth'
+import { useAuthStore } from '../../stores/auth' // 将被替换或移除
 import { ElMessage } from 'element-plus'
+import { loginApi } from '../../api' // 导入 loginApi
 
 const router = useRouter()
 const route = useRoute()
-const authStore = useAuthStore()
+const authStore = useAuthStore() // 将被替换或移除
 
 const loginForm = ref({
   username: '',
@@ -16,7 +17,8 @@ const loginForm = ref({
 const isLoading = ref(false)
 const loginError = ref('')
 
-// 演示用户列表
+// 演示用户列表 (可以移除或注释掉，因为我们将使用 API)
+
 const demoUsers = [
   { username: 'admin', password: '123456', role: '管理员' },
   { username: 'manager', password: '123456', role: '经理' },
@@ -24,40 +26,89 @@ const demoUsers = [
   { username: 'editor', password: '123456', role: '编辑' }
 ]
 
+
 async function handleLogin() {
   if (!loginForm.value.username || !loginForm.value.password) {
     loginError.value = '请输入用户名和密码'
+    ElMessage.warning('请输入用户名和密码'); // 使用 ElMessage 提示
     return
   }
-  
+
   isLoading.value = true
   loginError.value = ''
-  
+
   try {
-    const success = await authStore.login(loginForm.value.username, loginForm.value.password)
-    
-    if (success) {
-      ElMessage.success('登录成功')
-      
+    // 调用 loginApi
+    const response: any = await loginApi({
+      username: loginForm.value.username,
+      password: loginForm.value.password
+    })
+
+    // 这里的 response 是拦截器处理后返回的 res.data
+    console.log('登录响应:', response) // 更清晰的日志信息
+    if (response && response.token) {
+      localStorage.setItem('token', response.token) // 存储 token
+
+      let successMessage = '登录成功';
+      // 检查是否为管理员 (id === 1)
+      if (response.id === 1) {
+        localStorage.setItem('isAdmin', 'true');
+        successMessage = '管理员登录成功！';
+        localStorage.setItem('userInfo', JSON.stringify({
+          id: 1,
+          username: 'admin',
+          name: '管理员',
+          avatar: '',
+          role: 'admin',
+          permissions: authStore.rolePermissions.admin
+        }));
+        authStore.setUserInfo({
+          id: 1,
+          username: 'admin',
+          name: '管理员',
+          avatar: '',
+          role: 'admin',
+          permissions: authStore.rolePermissions.admin
+        })
+      } else {
+        // 如果不是管理员，确保移除可能存在的 isAdmin 标志
+        localStorage.removeItem('isAdmin');
+      }
+
+      // 如果后端返回了 userInfo，则存储它
+      if (response.userInfo) {
+        localStorage.setItem('userInfo', JSON.stringify(response.userInfo));
+      }
+
+      ElMessage.success(successMessage);
+
       // 重定向到来源页面或默认到仪表盘
-      const redirectPath = route.query.redirect as string || '/dashboard'
+      const redirectPath = route.query.redirect as string || '/dashboard' // 你可以修改默认跳转路径
       router.push(redirectPath)
+      location.reload();
     } else {
-      loginError.value = '用户名或密码错误'
+      // API 调用成功 (HTTP 200, 且 code 200 from interceptor), 
+      // 但业务上登录可能失败 (例如 token 未返回, 或后端通过其他方式指示失败)
+      const errorMessage = response?.message || '登录失败：凭证无效或响应数据错误';
+      loginError.value = errorMessage;
+      ElMessage.error(errorMessage);
     }
-  } catch (error) {
-    console.error('登录失败:', error)
-    loginError.value = '登录失败，请稍后重试'
+  } catch (error: any) {
+    // API 请求本身发生的错误（网络错误、服务器错误等）已经在拦截器中处理了 ElMessage.error
+    console.error('登录请求失败:', error)
+    loginError.value = error.message || '登录失败，请稍后重试' // error.message 可能来自拦截器 reject 的 new Error()
   } finally {
     isLoading.value = false
   }
 }
 
-// 快速填充演示用户
-function fillDemoUser(user: typeof demoUsers[0]) {
+// 快速填充演示用户 (可以移除或注释掉)
+
+function fillDemoUser(user: any) { // 修改类型为 any 或具体类型
   loginForm.value.username = user.username
   loginForm.value.password = user.password
 }
+
 </script>
 
 <template>
@@ -69,57 +120,39 @@ function fillDemoUser(user: typeof demoUsers[0]) {
           <p>请登录以继续使用系统</p>
         </div>
       </template>
-      
+
       <el-form @submit.prevent="handleLogin" label-position="top">
         <el-form-item label="用户名">
-          <el-input 
-            v-model="loginForm.username" 
-            placeholder="请输入用户名" 
-            prefix-icon="User"
-            autofocus
-          />
+          <el-input v-model="loginForm.username" placeholder="请输入用户名" prefix-icon="User" autofocus />
         </el-form-item>
-        
+
         <el-form-item label="密码">
-          <el-input 
-            v-model="loginForm.password" 
-            type="password" 
-            placeholder="请输入密码" 
-            prefix-icon="Lock"
-            show-password
-            @keyup.enter="handleLogin"
-          />
+          <el-input v-model="loginForm.password" type="password" placeholder="请输入密码" prefix-icon="Lock" show-password
+            @keyup.enter="handleLogin" />
         </el-form-item>
-        
+
         <div v-if="loginError" class="login-error">
           {{ loginError }}
         </div>
-        
+
         <el-form-item>
-          <el-button 
-            type="primary" 
-            native-type="submit" 
-            :loading="isLoading" 
-            style="width: 100%"
-          >
+          <el-button type="primary" native-type="submit" :loading="isLoading" style="width: 100%">
             {{ isLoading ? '登录中...' : '登录' }}
           </el-button>
         </el-form-item>
       </el-form>
-      
+
+      <!-- 演示账号部分可以移除或注释掉 -->
+
       <div class="demo-users">
         <p>演示账号:</p>
         <div class="demo-user-list">
-          <el-tag 
-            v-for="user in demoUsers" 
-            :key="user.username"
-            class="demo-user-tag"
-            @click="fillDemoUser(user)"
-          >
+          <el-tag v-for="user in demoUsers" :key="user.username" class="demo-user-tag" @click="fillDemoUser(user)">
             {{ user.role }} ({{ user.username }})
           </el-tag>
         </div>
       </div>
+
     </el-card>
   </div>
 </template>
@@ -158,6 +191,8 @@ function fillDemoUser(user: typeof demoUsers[0]) {
   color: #f56c6c;
   font-size: 14px;
   margin-bottom: 16px;
+  text-align: center;
+  /* 错误信息居中显示 */
 }
 
 .demo-users {
@@ -181,4 +216,4 @@ function fillDemoUser(user: typeof demoUsers[0]) {
 .demo-user-tag {
   cursor: pointer;
 }
-</style> 
+</style>

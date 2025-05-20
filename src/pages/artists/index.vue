@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  getArtistList,
+  createArtist,
+  updateArtist,
+  deleteArtist
+} from '../../api/modules/artist' // 引入API函数
 
 interface Artist {
   id: number
@@ -61,46 +67,49 @@ function handleDelete(id: number) {
     confirmButtonText: '确认',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    artists.value = artists.value.filter(item => item.id !== id)
-    ElMessage.success('删除成功')
-  }).catch(() => {})
+  }).then(async () => {
+    try {
+      await deleteArtist(id) // 调用删除API
+      ElMessage.success('删除成功')
+      fetchArtists() // 重新获取列表
+    } catch (error) {
+      ElMessage.error('删除失败')
+    }
+  }).catch(() => { })
 }
 
 // 提交表单
-function submitForm() {
+async function submitForm() {
   if (!formData.name) {
     ElMessage.warning('歌手姓名不能为空')
     return
   }
 
-  if (isEdit.value) {
-    // 编辑模式
-    const index = artists.value.findIndex(item => item.id === formData.id)
-    if (index !== -1) {
-      artists.value[index] = {
-        id: formData.id!,
+  try {
+    if (isEdit.value) {
+      // 编辑模式
+      await updateArtist(formData.id!, { // 调用更新API
         name: formData.name,
         gender: formData.gender,
         birthDate: formData.birthDate,
         introduction: formData.introduction
-      }
+      })
       ElMessage.success('编辑成功')
+    } else {
+      // 新增模式
+      await createArtist({ // 调用新增API
+        name: formData.name,
+        gender: formData.gender,
+        birthDate: formData.birthDate,
+        introduction: formData.introduction
+      })
+      ElMessage.success('添加成功')
     }
-  } else {
-    // 新增模式
-    const newId = Math.max(...artists.value.map(item => item.id), 0) + 1
-    artists.value.push({
-      id: newId,
-      name: formData.name,
-      gender: formData.gender,
-      birthDate: formData.birthDate,
-      introduction: formData.introduction
-    })
-    ElMessage.success('添加成功')
+    dialogVisible.value = false
+    fetchArtists() // 重新获取列表
+  } catch (error) {
+    ElMessage.error(isEdit.value ? '编辑失败' : '添加失败')
   }
-  
-  dialogVisible.value = false
 }
 
 // 搜索功能
@@ -118,30 +127,34 @@ function resetSearch() {  // 新增重置函数
 }
 
 // 获取歌手列表
-function fetchArtists() {
+async function fetchArtists() {
   isLoading.value = true
-  // 模拟API调用
-  setTimeout(() => {
-    const mockData = [
-      { id: 1, name: '周杰伦', gender: '男', birthDate: '1979-01-18', introduction: '中国台湾流行歌手' },
-      { id: 2, name: '邓紫棋', gender: '女', birthDate: '1991-08-16', introduction: '中国香港流行女歌手' },
-      { id: 3, name: '林俊杰', gender: '男', birthDate: '1981-03-27', introduction: '新加坡华语流行乐男歌手' },
-      { id: 4, name: '陈奕迅', gender: '男', birthDate: '1974-07-27', introduction: '香港著名歌手、演员' },
-      { id: 5, name: '张惠妹', gender: '女', birthDate: '1972-08-09', introduction: '台湾著名原住民歌手' }
-    ]
-    
-    // 根据搜索条件过滤（新增性别和日期区间过滤）
-    artists.value = mockData.filter(item => {
-      const nameMatch = searchName.value ? item.name.includes(searchName.value) : true
-      const genderMatch = searchGender.value ? item.gender === searchGender.value : true
-      const birthDate = new Date(item.birthDate)
-      const startMatch = startBirthDate.value ? birthDate >= new Date(startBirthDate.value) : true
-      const endMatch = endBirthDate.value ? birthDate <= new Date(endBirthDate.value) : true
-      return nameMatch && genderMatch && startMatch && endMatch
-    })
-    
+  try {
+    const params: any = {}
+    if (searchName.value) {
+      params.name_like = searchName.value // 后端一般用 name_like 进行模糊查询
+    }
+    if (searchGender.value) {
+      params.gender = searchGender.value
+    }
+    // 对于日期范围，需要和后端确认API如何接收参数
+    // 假设后端接收 birthDate_gte (大于等于) 和 birthDate_lte (小于等于)
+    if (startBirthDate.value) {
+      params.birthDate_gte = startBirthDate.value
+    }
+    if (endBirthDate.value) {
+      params.birthDate_lte = endBirthDate.value
+    }
+
+    console.log(params)
+    const res = await getArtistList(params) // 调用获取列表API
+    artists.value = res.data // 假设API返回的数据在 res.data 中
+  } catch (error) {
+    ElMessage.error('获取歌手列表失败')
+    artists.value = [] // 出错时清空列表或显示错误提示
+  } finally {
     isLoading.value = false
-  }, 800)
+  }
 }
 
 onMounted(fetchArtists)
@@ -153,35 +166,24 @@ onMounted(fetchArtists)
       <div class="toolbar">
         <div class="search-area">
           <el-input v-model="searchName" placeholder="歌手姓名" clearable style="width: 200px;" />
-          <el-select v-model="searchGender" placeholder="选择性别" style="width: 120px;">
+          <el-select v-model="searchGender" placeholder="选择类别" style="width: 120px;">
             <el-option label="男" value="男" />
             <el-option label="女" value="女" />
+            <el-option label="组合" value="组合" />
           </el-select>
-          <el-date-picker 
-            v-model="startBirthDate" 
-            type="date" 
-            placeholder="开始日期" 
-            format="YYYY-MM-DD" 
-            value-format="YYYY-MM-DD" 
-            style="width: 160px;" 
-          />
-          <el-date-picker 
-            v-model="endBirthDate" 
-            type="date" 
-            placeholder="截止日期" 
-            format="YYYY-MM-DD" 
-            value-format="YYYY-MM-DD" 
-            style="width: 160px;" 
-          />
+          <el-date-picker v-model="startBirthDate" type="date" placeholder="出生起始日期" format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD" style="width: 160px;" />
+          <el-date-picker v-model="endBirthDate" type="date" placeholder="截止日期" format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD" style="width: 160px;" />
           <el-button type="primary" @click="handleSearch">搜索</el-button>
-          <el-button @click="resetSearch">重置</el-button>  <!-- 新增重置按钮 -->
+          <el-button @click="resetSearch">重置</el-button> <!-- 新增重置按钮 -->
         </div>
         <el-button type="success" @click="handleAdd">新增歌手</el-button>
       </div>
-      
+
       <el-table :data="artists" v-loading="isLoading" style="width: 100%; margin-top: 20px;">
         <el-table-column prop="name" label="姓名" />
-        <el-table-column prop="gender" label="性别" width="80" />
+        <el-table-column prop="gender" label="类别" width="80" />
         <el-table-column prop="birthDate" label="出生日期" width="120" />
         <el-table-column prop="introduction" label="简介" show-overflow-tooltip />
         <el-table-column label="操作" width="180">
@@ -199,29 +201,19 @@ onMounted(fetchArtists)
         <el-form-item label="歌手姓名">
           <el-input v-model="formData.name" placeholder="请输入歌手姓名" />
         </el-form-item>
-        <el-form-item label="性别">
+        <el-form-item label="类别">
           <el-radio-group v-model="formData.gender">
             <el-radio label="男">男</el-radio>
             <el-radio label="女">女</el-radio>
+            <el-radio label="组合">组合</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="出生日期">
-          <el-date-picker
-            v-model="formData.birthDate"
-            type="date"
-            placeholder="选择日期"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            style="width: 100%;"
-          />
+          <el-date-picker v-model="formData.birthDate" type="date" placeholder="选择日期" format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD" style="width: 100%;" />
         </el-form-item>
         <el-form-item label="简介">
-          <el-input
-            v-model="formData.introduction"
-            type="textarea"
-            rows="3"
-            placeholder="请输入歌手简介"
-          />
+          <el-input v-model="formData.introduction" type="textarea" rows="3" placeholder="请输入歌手简介" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -238,11 +230,13 @@ onMounted(fetchArtists)
 .artist-container {
   padding: 0;
 }
+
 .toolbar {
   display: flex;
   justify-content: space-between;
   margin-bottom: 16px;
 }
+
 .search-area {
   display: flex;
   gap: 10px;

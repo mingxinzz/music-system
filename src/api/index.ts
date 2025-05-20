@@ -1,11 +1,14 @@
-import axios from 'axios'
-import { ElMessage } from 'element-plus'
+import axios from 'axios';
+import { ElMessage } from 'element-plus';
+import { da } from 'element-plus/es/locales.mjs'; // 注意：这个导入当前在文件中未使用
 
-// 创建 axios 实例
 const request = axios.create({
-  baseURL: 'http://192.168.31.10:8080/api', // 设置基础 URL
-  timeout: 10000   // 请求超时时间
-})
+  // 将 baseURL 修改为代理将要匹配的路径前缀
+  // 由于 vite.config.ts 中配置了 '/cont' 的代理
+  // 所以这里的 baseURL 也应该是 '/cont'
+  baseURL: '/cont', // 确保这个路径与 vite.config.ts 中 proxy 的 key 一致
+  timeout: 5000,
+});
 
 // 请求拦截器
 request.interceptors.request.use(
@@ -25,9 +28,9 @@ request.interceptors.request.use(
 // 响应拦截器
 request.interceptors.response.use(
   response => {
-    const res = response.data
+    const res = response.data ?? response
     // 根据后端返回的状态码判断请求是否成功
-    if (res.code !== 200) {
+    if (response.status != 200) {
       ElMessage.error(res.message || '请求失败')
       return Promise.reject(new Error(res.message || '请求失败'))
     }
@@ -39,4 +42,7 @@ request.interceptors.response.use(
   }
 )
 
-export default request
+// 从新的模块中导出 loginApi
+export { loginApi } from './modules/login';
+
+export default request;

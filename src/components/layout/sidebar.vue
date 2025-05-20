@@ -21,7 +21,7 @@ const allMenus = [
 
 // 根据用户权限过滤菜单
 const menus = computed(() => {
-  return allMenus.filter(menu => 
+  return allMenus.filter(menu =>
     // 如果没有权限要求，或者用户有对应权限，则显示该菜单
     !menu.permission || authStore.hasPermission(menu.permission)
   )
@@ -31,9 +31,10 @@ const menus = computed(() => {
 <template>
   <el-aside width="200px" class="sidebar-no-padding fixed-sidebar">
     <div class="logo-bar">
-      表  工  匠
+      表 工 匠
     </div>
-    <el-menu :default-active="route.path" class="el-menu-vertical-demo" background-color="#23272e" text-color="#fff" active-text-color="#ffd600" router>
+    <el-menu :default-active="route.path" class="el-menu-vertical-demo" background-color="#23272e" text-color="#fff"
+      active-text-color="#ffd600" router>
       <el-menu-item v-for="menu in menus" :key="menu.path" :index="menu.path">
         <component :is="menu.icon" class="sidebar-icon" style="margin-right:8px;" />
         {{ menu.name }}
@@ -67,4 +68,4 @@ const menus = computed(() => {
   background: #23272e;
   border-bottom: 1px solid #333;
 }
-</style> 
+</style>

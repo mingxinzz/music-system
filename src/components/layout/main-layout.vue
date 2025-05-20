@@ -17,13 +17,13 @@ async function checkRoutePermission(to = route.value) {
   if (!to || !to.meta) {
     return
   }
-  
+
   if (to.meta.requiresAuth) {
     isPageLoading.value = true
     try {
       // 确保用户信息已获取
       await authStore.getUserInfo()
-      
+
       // 检查权限，先确保permission存在
       if (to.meta.permission && !authStore.hasPermission(to.meta.permission as string)) {
         ElMessage.error('您没有权限访问该页面')
@@ -68,7 +68,7 @@ onMounted(() => {
         <div v-if="isPageLoading" class="page-loading">
           <el-loading :fullscreen="false" />
         </div>
-        
+
         <router-view v-slot="{ Component }">
           <component :is="Component" />
         </router-view>
@@ -83,23 +83,27 @@ onMounted(() => {
 }
 
 .content-container {
-  margin-left: 200px; /* 与侧边栏宽度相同 */
+  margin-left: 200px;
+  /* 与侧边栏宽度相同 */
 }
 
 .fixed-header {
   position: fixed;
   top: 0;
-  left: 200px; /* 与侧边栏宽度相同 */
+  left: 200px;
+  /* 与侧边栏宽度相同 */
   right: 0;
   z-index: 999;
-  width: calc(100% - 200px); /* 宽度为100%减去侧边栏宽度 */
+  width: calc(100% - 200px);
+  /* 宽度为100%减去侧边栏宽度 */
 }
 
 .main-content {
   background: #f5f6fa;
   padding: 24px;
   position: relative;
-  margin-top: 60px; /* 与header高度相同 */
+  margin-top: 60px;
+  /* 与header高度相同 */
 }
 
 .page-loading {
@@ -124,4 +128,4 @@ onMounted(() => {
 .fade-leave-to {
   opacity: 0;
 }
-</style> 
+</style>

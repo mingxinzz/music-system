@@ -68,7 +68,7 @@ function handleDelete(id: number) {
   }).then(() => {
     albums.value = albums.value.filter(item => item.id !== id)
     ElMessage.success('删除成功')
-  }).catch(() => {})
+  }).catch(() => { })
 }
 
 // 提交表单
@@ -77,7 +77,7 @@ function submitForm() {
     ElMessage.warning('专辑名称不能为空')
     return
   }
-  
+
   if (!formData.artist) {
     ElMessage.warning('歌手不能为空')
     return
@@ -110,7 +110,7 @@ function submitForm() {
     })
     ElMessage.success('添加成功')
   }
-  
+
   dialogVisible.value = false
 }
 
@@ -141,27 +141,27 @@ function fetchAlbums() {
       { id: 4, title: '新的心跳', artist: '邓紫棋', releaseDate: '2015-12-18', introduction: '邓紫棋专辑', coverUrl: '' },
       { id: 5, title: '18', artist: '陈奕迅', releaseDate: '2020-01-10', introduction: '陈奕迅专辑', coverUrl: '' }
     ]
-    
+
     // 根据搜索条件过滤
     let filteredData = mockData
-    
+
     if (searchTitle.value) {
       filteredData = filteredData.filter(item => item.title.includes(searchTitle.value))
     }
-    
+
     if (searchArtist.value) {
       filteredData = filteredData.filter(item => item.artist.includes(searchArtist.value))
     }
-    
+
     // 添加日期范围过滤
     if (startReleaseDate.value) {
       filteredData = filteredData.filter(item => item.releaseDate >= startReleaseDate.value)
     }
-    
+
     if (endReleaseDate.value) {
       filteredData = filteredData.filter(item => item.releaseDate <= endReleaseDate.value)
     }
-    
+
     albums.value = filteredData
     isLoading.value = false
   }, 500)
@@ -178,28 +178,16 @@ onMounted(fetchAlbums)
           <el-input v-model="searchTitle" placeholder="专辑名称" clearable style="width: 200px;" />
           <el-input v-model="searchArtist" placeholder="歌手姓名" clearable style="width: 200px;" />
           <!-- 添加日期范围选择器 -->
-          <el-date-picker
-            v-model="startReleaseDate"
-            type="date"
-            placeholder="开始日期"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            style="width: 180px;"
-          />
-          <el-date-picker
-            v-model="endReleaseDate"
-            type="date"
-            placeholder="截止日期"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            style="width: 180px;"
-          />
+          <el-date-picker v-model="startReleaseDate" type="date" placeholder="开始日期" format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD" style="width: 180px;" />
+          <el-date-picker v-model="endReleaseDate" type="date" placeholder="截止日期" format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD" style="width: 180px;" />
           <el-button type="primary" @click="handleSearch">搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
         </div>
         <el-button type="success" @click="handleAdd">新增专辑</el-button>
       </div>
-      
+
       <el-table :data="albums" v-loading="isLoading" style="width: 100%; margin-top: 20px;">
         <el-table-column label="封面" width="80">
           <template #default="{ row }">
@@ -230,25 +218,14 @@ onMounted(fetchAlbums)
           <el-input v-model="formData.artist" placeholder="请输入歌手姓名" />
         </el-form-item>
         <el-form-item label="发行日期">
-          <el-date-picker
-            v-model="formData.releaseDate"
-            type="date"
-            placeholder="选择日期"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            style="width: 100%;"
-          />
+          <el-date-picker v-model="formData.releaseDate" type="date" placeholder="选择日期" format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD" style="width: 100%;" />
         </el-form-item>
         <el-form-item label="封面URL">
           <el-input v-model="formData.coverUrl" placeholder="请输入封面图片URL" />
         </el-form-item>
         <el-form-item label="简介">
-          <el-input
-            v-model="formData.introduction"
-            type="textarea"
-            rows="3"
-            placeholder="请输入专辑简介"
-          />
+          <el-input v-model="formData.introduction" type="textarea" rows="3" placeholder="请输入专辑简介" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -265,11 +242,13 @@ onMounted(fetchAlbums)
 .album-container {
   padding: 0;
 }
+
 .toolbar {
   display: flex;
   justify-content: space-between;
   margin-bottom: 16px;
 }
+
 .search-area {
   display: flex;
   gap: 10px;

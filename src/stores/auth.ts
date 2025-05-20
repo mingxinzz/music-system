@@ -12,7 +12,7 @@ export interface UserInfo {
 }
 
 // 角色对应的权限列表
-const rolePermissions = {
+export const rolePermissions = {
   'admin': [
     'dashboard', 'artists', 'albums', 'music', 'categories', 'employees', 'review', 'analytics'
   ],
@@ -32,7 +32,11 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(localStorage.getItem('token'))
   const userInfo = ref<UserInfo | null>(null)
   const isLoading = ref(false)
-  
+
+  const setUserInfo = (newUserInfo: UserInfo | null) => {
+    userInfo.value = newUserInfo;
+  };
+
   // 获取模拟用户数据
   const mockUsers = [
     {
@@ -75,7 +79,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   // 计算属性
   const isLoggedIn = computed(() => !!token.value)
-  
+
   // 判断是否有某个权限
   const hasPermission = (permission: string) => {
     if (!userInfo.value) return false
@@ -83,72 +87,72 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   // 登录
-  const login = async (username: string, password: string) => {
-    isLoading.value = true
-    try {
-      // 模拟API调用
-      const user = mockUsers.find(u => u.username === username && u.password === password)
-      
-      if (!user) {
-        throw new Error('用户名或密码错误')
-      }
-      
-      // 模拟获取 token 和用户信息
-      const mockToken = `token_${Date.now()}_${user.id}`
-      localStorage.setItem('token', mockToken)
-      token.value = mockToken
-      
-      // 存储用户信息，去除密码等敏感信息
-      const { password: _, ...safeUserInfo } = user
-      userInfo.value = safeUserInfo as UserInfo
-      
-      return true
-    } catch (error) {
-      console.error('登录失败:', error)
-      return false
-    } finally {
-      isLoading.value = false
-    }
-  }
+  // const login = async (username: string, password: string) => {
+  //   isLoading.value = true
+  //   try {
+  //     // 模拟API调用
+  //     const user = mockUsers.find(u => u.username === username && u.password === password)
+
+  //     if (!user) {
+  //       throw new Error('用户名或密码错误')
+  //     }
+
+  //     // 模拟获取 token 和用户信息
+  //     const mockToken = `token_${Date.now()}_${user.id}`
+  //     localStorage.setItem('token', mockToken)
+  //     token.value = mockToken
+
+  //     // 存储用户信息，去除密码等敏感信息
+  //     const { password: _, ...safeUserInfo } = user
+  //     userInfo.value = safeUserInfo as UserInfo
+
+  //     return true
+  //   } catch (error) {
+  //     console.error('登录失败:', error)
+  //     return false
+  //   } finally {
+  //     isLoading.value = false
+  //   }
+  // }
 
   // 注销
-  const logout = () => {
-    localStorage.removeItem('token')
-    token.value = null
-    userInfo.value = null
-    router.push('/login')
-  }
+  // const logout = () => {
+  //   localStorage.removeItem('token')
+  //   token.value = null
+  //   userInfo.value = null
+  //   router.push('/login')
+  // }
 
   // 获取用户信息
   const getUserInfo = async () => {
     if (!token.value) return null
-    
+
     if (userInfo.value) return userInfo.value
-    
+
     isLoading.value = true
-    try {
-      // 模拟API调用，通过token获取用户信息
-      // 在实际项目中，这里应该调用后端API
-      const tokenParts = token.value.split('_')
-      const userId = parseInt(tokenParts[2])
-      
-      const user = mockUsers.find(u => u.id === userId)
-      if (!user) {
-        throw new Error('无效的token')
-      }
-      
-      // 存储用户信息，去除密码等敏感信息
-      const { password: _, ...safeUserInfo } = user
-      userInfo.value = safeUserInfo as UserInfo
-      
-      return userInfo.value
-    } catch (error) {
-      console.error('获取用户信息失败:', error)
-      logout() // 如果获取用户信息失败，注销
-      return null
-    } finally {
-      isLoading.value = false
-    }
+    // try {
+    //   // 模拟API调用，通过token获取用户信息
+    //   // 在实际项目中，这里应该调用后端API
+    //   const tokenParts = token.value.split('_')
+    //   const userId = parseInt(tokenParts[2])
+
+    //   const user = mockUsers.find(u => u.id === userId)
+    //   if (!user) {
+    //     throw new Error('无效的token')
+    //   }
+
+    //   // 存储用户信息，去除密码等敏感信息
+    //   const { password: _, ...safeUserInfo } = user
+    //   userInfo.value = safeUserInfo as UserInfo
+
+    //   return userInfo.value
+    // } catch (error) {
+    //   console.error('获取用户信息失败:', error)
+    //   // logout() // 如果获取用户信息失败，注销
+    //   return null
+    // } finally {
+    //   isLoading.value = false
+    // }
   }
 
   return {
@@ -156,9 +160,11 @@ export const useAuthStore = defineStore('auth', () => {
     userInfo,
     isLoggedIn,
     isLoading,
-    login,
-    logout,
+    rolePermissions,
+    // login,
+    // logout,
     getUserInfo,
+    setUserInfo,
     hasPermission
   }
 }) 
