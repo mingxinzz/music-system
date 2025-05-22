@@ -16,7 +16,7 @@ const allMenus = [
   { name: '分类管理', path: '/categories', icon: List, permission: 'categories' },
   { name: '员工管理', path: '/employees', icon: Avatar, permission: 'employees' },
   { name: '审核管理', path: '/review', icon: Tickets, permission: 'review' },
-  { name: '数据分析', path: '/analytics', icon: List, permission: 'analytics' }
+  // { name: '数据分析', path: '/analytics', icon: List, permission: 'analytics' }
 ]
 
 // 根据用户权限过滤菜单

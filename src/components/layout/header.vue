@@ -41,10 +41,10 @@ const goToProfile = () => {
         </div>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item @click="goToProfile">
+            <!-- <el-dropdown-item @click="goToProfile">
               <el-icon><User /></el-icon>
               <span>个人资料</span>
-            </el-dropdown-item>
+            </el-dropdown-item> -->
             <el-dropdown-item divided @click="handleLogout">
               <el-icon><SwitchButton /></el-icon>
               <span>退出登录</span>

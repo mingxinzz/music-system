@@ -100,16 +100,16 @@ const routes: Array<RouteRecordRaw> = [
       title: '审核管理'
     }
   },
-  {
-    path: '/analytics',
-    name: 'Analytics',
-    component: () => import('../pages/analytics/index.vue'),
-    meta: {
-      requiresAuth: true,
-      permission: 'analytics',
-      title: '数据分析'
-    }
-  },
+  // {
+  //   path: '/analytics',
+  //   name: 'Analytics',
+  //   component: () => import('../pages/analytics/index.vue'),
+  //   meta: {
+  //     requiresAuth: true,
+  //     permission: 'analytics',
+  //     title: '数据分析'
+  //   }
+  // },
   {
     path: '/403',
     name: 'Forbidden',

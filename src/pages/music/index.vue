@@ -470,7 +470,7 @@ onMounted(fetchArtists)
           <el-select v-model="formData.artistName" placeholder="请输入歌手姓名" style="width: 100%;">
             <el-option v-for="item in artistOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
-          </el-form-item>
+        </el-form-item>
         <!-- <el-form-item label="专辑" required>
           <el-input v-model="formData.albumTitle" placeholder="请输入专辑名称" />
         </el-form-item> -->

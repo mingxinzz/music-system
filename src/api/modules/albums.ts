@@ -37,3 +37,14 @@ export function deleteAlbum(ids: number) {
     }
   })
 }
+
+// 上传专辑封面
+export function uploadAlbumCover(file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request({
+    url: 'common/upload',
+    method: 'post',
+    data: formData,
+  })
+}

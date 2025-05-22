@@ -7,14 +7,18 @@ import {
   updateAlbum,
   deleteAlbum
 } from '../../api/modules/albums'
+import { uploadAlbumCover } from '../../api/modules/albums'
+import {getArtistList} from '../../api/modules/artist'
+import { Plus } from '@element-plus/icons-vue'
 
 interface Album {
   id: number
   title: string
-  artist: string
+  artistId: number
+  artistName: string
   releaseDate: string
   introduction?: string
-  coverUrl?: string
+  coverImagePath?: string
 }
 
 const albums = ref<Album[]>([])
@@ -24,10 +28,11 @@ const dialogTitle = ref('新增专辑')
 const isEdit = ref(false)
 const formData = reactive<Omit<Album, 'id'> & { id?: number }>({
   title: '',
-  artist: '',
+  artistName: '',
+  artistId: 0,
   releaseDate: '',
   introduction: '',
-  coverUrl: ''
+  coverImagePath: ''
 })
 const searchTitle = ref('')
 const searchArtist = ref('')
@@ -38,10 +43,11 @@ const endReleaseDate = ref('') // 新增：截止日期
 function resetForm() {
   formData.id = undefined
   formData.title = ''
-  formData.artist = ''
+  formData.artistName = ''
+  formData.artistId = 0
   formData.releaseDate = ''
   formData.introduction = ''
-  formData.coverUrl = ''
+  formData.coverImagePath = ''
 }
 
 // 打开新增对话框
@@ -58,11 +64,38 @@ function handleEdit(row: Album) {
   isEdit.value = true
   formData.id = row.id
   formData.title = row.title
-  formData.artist = row.artist
+  formData.artistName = row.artistName
   formData.releaseDate = row.releaseDate
   formData.introduction = row.introduction || ''
-  formData.coverUrl = row.coverUrl || ''
+  formData.coverImagePath = row.coverImagePath || ''
   dialogVisible.value = true
+}
+
+//获取歌手名称与ID的映射关系
+let artistOptions = ref<any[]>([])
+let artistMap = ref<{ [key: string]: number }>({})
+async function fetchArtists(){
+  const artists = ref<any[]>([])
+  try {
+    const params:any = {}
+    params.page = 1
+    params.pageSize = 100
+    const res = await getArtistList(params)
+    console.log('res',res.records)
+    artists.value = res.records || []
+    artistMap = artists.value.reduce((acc: { [key: string]: number }, artist: any) => {
+      acc[artist.name] = artist.id;
+    return acc;
+    }, {});
+    artistOptions = artists.value.map((artist: any) => ({
+      value: artist.name,
+      label: artist.name
+    }));
+    // console.log('artistop',artistOptions)
+  } catch (error) {
+    ElMessage.error('获取歌手列表失败')
+    artists.value = []
+  }
 }
 
 // 获取专辑列表
@@ -109,7 +142,7 @@ async function submitForm() {
     ElMessage.warning('专辑名称不能为空')
     return
   }
-  if (!formData.artist) {
+  if (!formData.artistName) {
     ElMessage.warning('歌手不能为空')
     return
   }
@@ -118,19 +151,22 @@ async function submitForm() {
       await updateAlbum({
         id: formData.id,
         title: formData.title,
-        artist: formData.artist,
+        artistName: formData.artistName,
         releaseDate: formData.releaseDate,
         introduction: formData.introduction,
-        coverUrl: formData.coverUrl
+        coverImagePath: formData.coverImagePath
       })
       ElMessage.success('编辑成功')
     } else {
+      console.log('artistMap.value',artistMap.value)
+      formData.artistId = artistMap[formData.artistName]
       await createAlbum({
+        status: 0,
         title: formData.title,
-        artistId: formData.artist,
+        artistId: formData.artistId,
         releaseDate: formData.releaseDate,
         introduction: formData.introduction,
-        coverImagePath: formData.coverUrl
+        coverImagePath: formData.coverImagePath
       })
       ElMessage.success('添加成功')
     }
@@ -157,6 +193,35 @@ function resetSearch() {
 
 // 页面加载时获取专辑列表
 onMounted(fetchAlbums)
+onMounted(fetchArtists)
+
+// 上传前校验
+function beforeCoverUpload(file: File) {
+  const isImage = file.type.startsWith('image/')
+  if (!isImage) {
+    ElMessage.error('只能上传图片文件！')
+  }
+  const isLt2M = file.size / 1024 / 1024 < 2
+  if (!isLt2M) {
+    ElMessage.error('图片大小不能超过 2MB！')
+  }
+  return isImage && isLt2M
+}
+
+// 自定义上传
+async function handleCoverUpload(option: any) {
+  try {
+    const res = await uploadAlbumCover(option.file)
+    // 假设后端返回 { data: { url: '图片地址' } }
+    console.log(res)
+    formData.coverImagePath = res
+    ElMessage.success('上传成功')
+    option.onSuccess(res)
+  } catch (error) {
+    ElMessage.error('上传失败')
+    option.onError(error)
+  }
+}
 </script>
 
 <template>
@@ -180,12 +245,12 @@ onMounted(fetchAlbums)
       <el-table :data="albums" v-loading="isLoading" style="width: 100%; margin-top: 20px;">
         <el-table-column label="封面" width="80">
           <template #default="{ row }">
-            <el-avatar v-if="row.coverUrl" :src="row.coverUrl" shape="square" :size="50" fit="cover" />
+            <el-avatar v-if="row.coverImagePath" :src="row.coverImagePath" shape="square" :size="50" fit="cover" />
             <el-avatar v-else shape="square" :size="50" fit="cover">无</el-avatar>
           </template>
         </el-table-column>
         <el-table-column prop="title" label="专辑名称" />
-        <el-table-column prop="artist" label="歌手" />
+        <el-table-column prop="artistName" label="歌手" />
         <el-table-column prop="releaseDate" label="发行日期" width="120" />
         <el-table-column prop="introduction" label="简介" show-overflow-tooltip />
         <el-table-column label="操作" width="180">
@@ -203,15 +268,29 @@ onMounted(fetchAlbums)
         <el-form-item label="专辑名称" required>
           <el-input v-model="formData.title" placeholder="请输入专辑名称" />
         </el-form-item>
+        <!-- <el-form-item label="歌手" required>
+          <el-input v-model="formData.artistName" placeholder="请输入歌手姓名" />
+        </el-form-item> -->
         <el-form-item label="歌手" required>
-          <el-input v-model="formData.artist" placeholder="请输入歌手姓名" />
+          <el-select v-model="formData.artistName" placeholder="请输入歌手姓名" style="width: 100%;">
+            <el-option v-for="item in artistOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
         </el-form-item>
         <el-form-item label="发行日期">
           <el-date-picker v-model="formData.releaseDate" type="date" placeholder="选择日期" format="YYYY-MM-DD"
             value-format="YYYY-MM-DD" style="width: 100%;" />
         </el-form-item>
-        <el-form-item label="封面URL">
-          <el-input v-model="formData.coverUrl" placeholder="请输入封面图片URL" />
+        <el-form-item label="封面图片">
+          <el-upload
+            class="avatar-uploader"
+            action="" 
+            :http-request="handleCoverUpload"
+            :show-file-list="false"
+            :before-upload="beforeCoverUpload"
+          >
+            <img v-if="formData.coverImagePath" :src="formData.coverImagePath" class="avatar" />
+            <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
+          </el-upload>
         </el-form-item>
         <el-form-item label="简介">
           <el-input v-model="formData.introduction" type="textarea" rows="3" placeholder="请输入专辑简介" />
@@ -241,5 +320,21 @@ onMounted(fetchAlbums)
 .search-area {
   display: flex;
   gap: 10px;
+}
+.avatar-uploader .avatar {
+  width: 100px;
+  height: 100px;
+  display: block;
+}
+.avatar-uploader-icon {
+  font-size: 32px;
+  color: #8c939d;
+  width: 100px;
+  height: 100px;
+  line-height: 100px;
+  text-align: center;
+  border: 1px dashed #d9d9d9;
+  border-radius: 6px;
+  cursor: pointer;
 }
 </style>
