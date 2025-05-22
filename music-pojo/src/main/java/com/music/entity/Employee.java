@@ -30,6 +30,8 @@ public class Employee implements Serializable {
 
     private String idNumber;
 
+    private Integer identity;
+
     private Integer status;
 
     //@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

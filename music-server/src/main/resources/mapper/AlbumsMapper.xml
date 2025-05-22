@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.music.mapper.AlbumsMapper">
+
+    <select id="pageQuery" resultType="com.music.vo.AlbumsVO">
+        SELECT
+        albums.*,
+        artists.name AS artistName
+        FROM
+        artists
+        LEFT JOIN
+        albums ON artists.id = albums.artist_id
+        <where>
+            and albums.status = 1
+            <if test="artistName != null and artistName != ''">
+                and artists.name like concat('%', #{artistName}, '%')
+            </if>
+            <if test="title != null and title != ''">
+                and albums.title like concat('%', #{title}, '%')
+            </if>
+            <if test="beginTime != null">
+                and albums.release_date &gt;= #{beginTime}
+            </if>
+            <if test="endTime != null">
+                and albums.release_date &lt;= #{endTime}
+            </if>
+        </where>
+        order by albums.create_time desc
+    </select>
+    <select id="getByAlbumId" resultType="com.music.vo.AlbumsVO">
+        SELECT
+            ar.name AS artistName,
+            al.title AS title,
+            al.release_date AS releaseDate,
+            al.introduction AS introduction,
+            al.cover_image_path AS coverImagePath,
+            al.update_time AS updateTime,
+            e.username AS updateUser
+        FROM
+            artists ar
+                LEFT JOIN albums al ON ar.id = al.artist_id
+                LEFT JOIN employees e ON al.update_user = e.id
+        WHERE al.id = #{id}
+    </select>
+
+
+    <delete id="deleteByIds">
+        delete from albums where id in
+        <foreach collection="ids" open="(" close=")" separator="," item="id">
+            #{id}
+        </foreach>
+    </delete>
+
+    <update id="update">
+        update albums
+        <set>
+            <if test="title != null">
+                title = #{title},
+            </if>
+            <if test="releaseDate != null">
+                release_date = #{releaseDate},
+            </if>
+            <if test="introduction != null">
+                introduction = #{introduction},
+            </if>
+            <if test="coverImagePath != null">
+                cover_image_path = #{coverImagePath},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+            <if test="updateUser != null">
+                update_user = #{updateUser},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>

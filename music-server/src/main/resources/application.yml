@@ -9,7 +9,7 @@ spring:
   datasource:
     druid:
       driver-class-name: ${music.datasource.driver-class-name}
-      url: jdbc:mysql://${music.datasource.host}:${music.datasource.port}/${music.datasource.database}?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
+      url: ${music.datasource.url}
       username: ${music.datasource.username}
       password: ${music.datasource.password}
   redis:

@@ -3,7 +3,7 @@ package com.music.dto;
 import lombok.Data;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Data
 public class ArtistsDTO implements Serializable {
@@ -14,12 +14,7 @@ public class ArtistsDTO implements Serializable {
 
     private String gender;
 
-    private String birth_date;
+    private LocalDate birthDate;
 
     private String introduction;
-
-    private Long createUser;
-
-    private Long updateUser;
-
 }

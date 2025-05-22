@@ -4,7 +4,9 @@ import com.music.constant.MessageConstant;
 import com.music.exception.BaseException;
 import com.music.result.Result;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.sql.SQLIntegrityConstraintViolationException;
@@ -21,6 +23,7 @@ public class GlobalExceptionHandler {
      * @param ex
      * @return
      */
+    @ResponseStatus(HttpStatus.BAD_REQUEST) // 添加这行，指定 HTTP 状态码为 400
     @ExceptionHandler
     public Result exceptionHandler(BaseException ex){
         log.error("异常信息：{}", ex.getMessage());
@@ -34,7 +37,6 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler
     public Result exceptionHandler(SQLIntegrityConstraintViolationException ex){
-        //Duplicate entry 'yuyu' for key 'employee.idx_username'
         String message = ex.getMessage();
         if(message.contains("Duplicate entry")){
             String[] split = message.split(" ");

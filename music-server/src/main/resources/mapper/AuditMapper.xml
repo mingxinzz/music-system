@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.music.mapper.AuditMapper">
+
+    <select id="pageQuery" resultType="com.music.vo.AuditVO">
+        <choose>
+            <!-- 查询专辑 -->
+            <when test="type == 0">
+                SELECT
+                a.id AS id,
+                a.title AS title,
+                a.status AS status,
+                a.update_time AS updateTime,
+                a.rejection_reason AS rejectionReason,
+                e.username AS updateUser,
+                '专辑' AS resourceType
+                FROM albums a
+                LEFT JOIN artists ar ON a.artist_id = ar.id
+                LEFT JOIN employees e ON a.update_user = e.id
+                WHERE 1=1
+                <if test="title != null and title != ''">
+                    AND a.title LIKE CONCAT('%', #{title}, '%')
+                </if>
+                <if test="status != null">
+                    AND a.status = #{status}
+                </if>
+                ORDER BY a.update_time DESC
+            </when>
+
+            <!-- 查询音乐 -->
+            <when test="type == 1">
+                SELECT
+                m.id AS id,
+                m.title AS title,
+                m.status AS status,
+                m.update_time AS updateTime,
+                m.rejection_reason AS rejectionReason,
+                e.username AS updateUser,
+                '音乐' AS resourceType
+                FROM music m
+                LEFT JOIN artists ar ON m.artist_id = ar.id
+                LEFT JOIN albums al ON m.album_id = al.id
+                LEFT JOIN employees e ON m.update_user = e.id
+                WHERE 1=1
+                <if test="title != null and title != ''">
+                    AND m.title LIKE CONCAT('%', #{title}, '%')
+                </if>
+                <if test="status != null">
+                    AND m.status = #{status}
+                </if>
+                ORDER BY m.update_time DESC
+            </when>
+
+            <!-- 联合查询 -->
+            <otherwise>
+                SELECT
+                id,
+                title,
+                status,
+                updateTime,
+                resourceType,
+                rejectionReason,
+                updateUser
+                FROM (
+                SELECT
+                a.id AS id,
+                a.title AS title,
+                a.status AS status,
+                a.update_time AS updateTime,
+                '专辑' AS resourceType,
+                a.update_time AS sort_time,
+                a.rejection_reason AS rejectionReason,
+                e.username AS updateUser
+                FROM albums a
+                LEFT JOIN artists ar ON a.artist_id = ar.id
+                LEFT JOIN employees e ON a.update_user = e.id
+                WHERE 1=1
+                <if test="title != null and title != ''">
+                    AND a.title LIKE CONCAT('%', #{title}, '%')
+                </if>
+                <if test="status != null">
+                    AND a.status = #{status}
+                </if>
+
+                UNION ALL
+
+                SELECT
+                m.id AS id,
+                m.title AS title,
+                m.status AS status,
+                m.update_time AS updateTime,
+                '音乐' AS resourceType,
+                m.update_time AS sort_time,
+                m.rejection_reason AS rejectionReason,
+                e.username AS updateUser
+                FROM music m
+                LEFT JOIN artists ar ON m.artist_id = ar.id
+                LEFT JOIN albums al ON m.album_id = al.id
+                LEFT JOIN employees e ON m.update_user = e.id
+                WHERE 1=1
+                <if test="title != null and title != ''">
+                    AND m.title LIKE CONCAT('%', #{title}, '%')
+                </if>
+                <if test="status != null">
+                    AND m.status = #{status}
+                </if>
+
+                ORDER BY sort_time
+                ) AS combined
+            </otherwise>
+        </choose>
+    </select>
+
+</mapper>

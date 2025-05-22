@@ -6,7 +6,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Date;
 
 @Data
 @Builder
@@ -22,7 +24,7 @@ public class Artists implements Serializable {
 
     private String gender;
 
-    private String birth_date;
+    private LocalDate birthDate;
 
     private String introduction;
 

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.music.mapper.MusicMapper">
+    <insert id="save" useGeneratedKeys="true" keyProperty="id">
+        insert into music
+            (title, artist_id, album_id, release_date, time, language, create_time, update_time, create_user, update_user)
+            values
+            (#{title},#{artistId},#{albumId},#{releaseDate},#{time},#{language},#{createTime},#{updateTime},#{createUser},#{updateUser})
+    </insert>
+    <select id="pageQuery" resultType="com.music.vo.MusicVO">
+        SELECT
+        m.*,
+        al.title AS albumTitle,
+        ar.name AS artistName,
+        c.category_name AS categoryName
+        FROM
+        music m
+        LEFT JOIN albums al ON m.album_id = al.id
+        LEFT JOIN artists ar ON m.artist_id = ar.id
+        LEFT JOIN music_categories mc ON m.id = mc.music_id
+        LEFT JOIN categories c ON mc.category_id = c.id
+        <where>
+            and m.status = 1
+            <if test="artistName != null and artistName != ''">
+                and ar.name like concat('%', #{artistName}, '%')
+            </if>
+            <if test="albumTitle != null and albumTitle != ''">
+                and al.title like concat('%', #{albumTitle}, '%')
+            </if>
+            <if test="title != null and title != ''">
+                and m.title like concat('%', #{title}, '%')
+            </if>
+            <if test="status != null">
+                and m.status = #{status}
+            </if>
+            <if test="beginTime != null">
+                and m.release_date &gt;= #{beginTime}
+            </if>
+            <if test="endTime != null">
+                and m.release_date &lt;= #{endTime}
+            </if>
+            <if test="categoryName != null and categoryName != ''">
+                and c.category_name like concat('%', #{categoryName}, '%')
+            </if>
+        </where>
+        order by m.create_time desc
+    </select>
+
+    <select id="getByMusicId" resultType="com.music.vo.MusicVO">
+        SELECT
+            m.title AS title,
+            al.title AS albumTitle,
+            ar.name AS artistName,
+            c.category_name AS categoryName,
+            m.release_date AS releaseDate,
+            m.time AS time,
+            m.language AS language,
+            c.category_name AS categoryName,
+            m.update_time AS updateTime,
+            e.username AS updateUser
+        FROM
+            music m
+                LEFT JOIN albums al ON m.album_id = al.id
+                LEFT JOIN artists ar ON m.artist_id = ar.id
+                LEFT JOIN music_categories mc ON m.id = mc.music_id
+                LEFT JOIN categories c ON mc.category_id = c.id
+                LEFT JOIN employees e ON m.update_user = e.id
+        WHERE m.id = #{id}
+    </select>
+
+
+    <delete id="deleteByIds">
+        delete from music where id in
+        <foreach collection="ids" open="(" close=")" separator="," item="id">
+            #{id}
+        </foreach>
+    </delete>
+
+    <update id="update">
+        update music
+        <set>
+            <if test="title != null">
+                title = #{title},
+            </if>
+            <if test="artistId != null">
+                artist_id = #{artistId},
+            </if>
+            <if test="albumId != null">
+                album_id = #{albumId},
+            </if>
+            <if test="releaseDate != null">
+                release_date = #{releaseDate},
+            </if>
+            <if test="time != null">
+                time = #{time},
+            </if>
+            <if test="language != null">
+                language = #{language},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+            <if test="updateUser != null">
+                update_user = #{updateUser},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>

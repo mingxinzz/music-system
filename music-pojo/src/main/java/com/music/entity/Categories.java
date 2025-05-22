@@ -18,7 +18,16 @@ public class Categories implements Serializable {
 
     private Long id;
 
-    private String categories_name;
+    private String categoryName;
 
+    private String introduction;
+
+    private LocalDateTime createTime;
+
+    private LocalDateTime updateTime;
+
+    private Long createUser;
+
+    private Long updateUser;
 
 }

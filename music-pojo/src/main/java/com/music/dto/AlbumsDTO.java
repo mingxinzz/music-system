@@ -3,25 +3,25 @@ package com.music.dto;
 import lombok.Data;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
+import java.util.Date;
 
 @Data
 public class AlbumsDTO implements Serializable {
 
     private Long id;
 
-    private Long artist_id;
+    private Long artistId;
 
     private String title;
 
-    private String release_data;
+    private Date releaseDate;
 
     private String introduction;
 
-    private String cover_image_path;
+    private String coverImagePath;
 
-    private Long createUser;
+    private Long status;
 
-    private Long updateUser;
+    private String rejectionReason;
 
 }

@@ -1,16 +1,14 @@
 music:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    host: localhost
-    port: 3306
-    database:
-    username:
-    password:
+    url: jdbc:mysql://8.148.233.125:3306/music_db
+    username: admin
+    password: 268114@Zz
   alioss:
-    endpoint:
-    access-key-id:
-    access-key-secret:
-    bucket-name:
+    endpoint: oss-cn-beijing.aliyuncs.com
+    access-key-id: LTAI5tFi95eQgVFQ6uHB4Mfh
+    access-key-secret: MbiBGkKfq6D6VZIuV0c0wVBYclpi9K
+    bucket-name: music-system-bgj
   redis:
     host: localhost
     port: 6379

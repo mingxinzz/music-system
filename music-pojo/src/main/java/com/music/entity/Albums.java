@@ -6,7 +6,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Date;
 
 @Data
 @Builder
@@ -18,15 +20,19 @@ public class Albums implements Serializable {
 
     private Long id;
 
-    private Long artist_id;
+    private Long artistId;
 
     private String title;
 
-    private String release_data;
+    private LocalDate releaseDate;
 
     private String introduction;
 
-    private String cover_image_path;
+    private String coverImagePath;
+
+    private Long status;
+
+    private String rejectionReason;
 
     //@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
