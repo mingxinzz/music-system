@@ -17,13 +17,11 @@ const loginForm = ref({
 const isLoading = ref(false)
 const loginError = ref('')
 
-// 演示用户列表 (可以移除或注释掉，因为我们将使用 API)
-
+// 演示用户列表 (可以移除或注释掉，因为我们使用 API)
 const demoUsers = [
   { username: 'admin', password: '123456', role: '管理员' },
-  { username: 'manager', password: '123456', role: '经理' },
-  { username: 'reviewer', password: '123456', role: '审核员' },
-  { username: 'editor', password: '123456', role: '编辑' }
+  { username: 'zhen', password: '123456', role: '员工（编辑）' },
+  { username: 'zjy', password: '123456', role: '审核员' }
 ]
 
 
@@ -108,7 +106,6 @@ async function handleLogin() {
 }
 
 // 快速填充演示用户 (可以移除或注释掉)
-
 function fillDemoUser(user: any) { // 修改类型为 any 或具体类型
   loginForm.value.username = user.username
   loginForm.value.password = user.password
