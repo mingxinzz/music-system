@@ -10,7 +10,7 @@ music:
     access-key-secret: MbiBGkKfq6D6VZIuV0c0wVBYclpi9K
     bucket-name: music-system-bgj
   redis:
-    host: localhost
+    host: 8.148.233.125
     port: 6379
     password:
-    database: 10
+    database: 0

@@ -51,6 +51,7 @@ public class EmployeeController {
                 .id(employee.getId())
                 .userName(employee.getUsername())
                 .name(employee.getName())
+                .identity(employee.getIdentity())
                 .token(token)
                 .build();
 

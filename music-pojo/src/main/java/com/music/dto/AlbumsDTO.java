@@ -3,6 +3,7 @@ package com.music.dto;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Date;
 
 @Data
@@ -14,7 +15,7 @@ public class AlbumsDTO implements Serializable {
 
     private String title;
 
-    private Date releaseDate;
+    private LocalDate releaseDate;
 
     private String introduction;
 

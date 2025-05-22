@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class MusicServiceImpl implements MusicService {
@@ -56,6 +57,7 @@ public class MusicServiceImpl implements MusicService {
         Page<MusicVO> page = musicMapper.pageQuery(musicPageQueryDTO);
         return new PageResult(page.getTotal(), page.getResult());
     }
+
 
     @Override
     public void deleteBatch(List<Long> ids) {

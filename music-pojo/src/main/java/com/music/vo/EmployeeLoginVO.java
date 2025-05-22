@@ -25,7 +25,9 @@ public class EmployeeLoginVO implements Serializable {
     @ApiModelProperty("姓名")
     private String name;
 
+    @ApiModelProperty("身份")
+    private Integer identity;
+
     @ApiModelProperty("jwt令牌")
     private String token;
-
 }
