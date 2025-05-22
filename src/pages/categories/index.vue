@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { getCategoryList, createCategory, updateCategory, deleteCategory } from '../../api/modules/categories'
 
 interface Category {
   id: number
   categoryName: string
-  description?: string
-  createTime?: string
-  sortOrder?: number
+  introduction?: string
+  updateTime?: string
+  // sortOrder?: number
 }
 
 const categories = ref<Category[]>([])
@@ -17,16 +18,16 @@ const dialogTitle = ref('新增分类')
 const isEdit = ref(false)
 const formData = reactive<Omit<Category, 'id'> & { id?: number }>({
   categoryName: '',
-  description: '',
-  sortOrder: 0
+  introduction: '',
+  // sortOrder: 0
 })
 
 // 重置表单
 function resetForm() {
   formData.id = undefined
   formData.categoryName = ''
-  formData.description = ''
-  formData.sortOrder = 0
+  formData.introduction = ''
+  // formData.sortOrder = 0
 }
 
 // 打开新增对话框
@@ -43,74 +44,66 @@ function handleEdit(row: Category) {
   isEdit.value = true
   formData.id = row.id
   formData.categoryName = row.categoryName
-  formData.description = row.description || ''
-  formData.sortOrder = row.sortOrder || 0
+  formData.introduction = row.introduction || ''
+  // formData.sortOrder = row.sortOrder || 0
   dialogVisible.value = true
 }
 
+// 获取分类列表
+async function fetchCategories() {
+  isLoading.value = true
+  try {
+    const params:any = {}
+    params.page = 1
+    params.pageSize = 100
+    const res = await getCategoryList(params)
+    console.log(res.records)
+    categories.value = res.records || []
+  } catch (error) {
+    ElMessage.error('获取分类列表失败')
+    categories.value = []
+  } finally {
+    isLoading.value = false
+  }
+}
+
 // 删除分类
-function handleDelete(id: number) {
+async function handleDelete(id: number) {
   ElMessageBox.confirm('确认删除该分类信息?', '提示', {
     confirmButtonText: '确认',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    categories.value = categories.value.filter(item => item.id !== id)
-    ElMessage.success('删除成功')
+  }).then(async () => {
+    try {
+      await deleteCategory(id)
+      ElMessage.success('删除成功')
+      fetchCategories()
+    } catch {
+      ElMessage.error('删除失败')
+    }
   }).catch(() => {})
 }
 
 // 提交表单
-function submitForm() {
+async function submitForm() {
   if (!formData.categoryName) {
     ElMessage.warning('分类名称不能为空')
     return
   }
 
-  if (isEdit.value) {
-    // 编辑模式
-    const index = categories.value.findIndex(item => item.id === formData.id)
-    if (index !== -1) {
-      categories.value[index] = {
-        id: formData.id!,
-        categoryName: formData.categoryName,
-        description: formData.description,
-        sortOrder: formData.sortOrder,
-        createTime: categories.value[index].createTime
-      }
+  try {
+    if (isEdit.value) {
+      await updateCategory(formData)
       ElMessage.success('编辑成功')
+    } else {
+      await createCategory(formData)
+      ElMessage.success('添加成功')
     }
-  } else {
-    // 新增模式
-    const newId = Math.max(...categories.value.map(item => item.id), 0) + 1
-    const now = new Date().toISOString().split('T')[0]
-    categories.value.push({
-      id: newId,
-      categoryName: formData.categoryName,
-      description: formData.description,
-      sortOrder: formData.sortOrder,
-      createTime: now
-    })
-    ElMessage.success('添加成功')
+    dialogVisible.value = false
+    fetchCategories()
+  } catch {
+    ElMessage.error(isEdit.value ? '编辑失败' : '添加失败')
   }
-  
-  dialogVisible.value = false
-}
-
-// 获取分类列表
-function fetchCategories() {
-  isLoading.value = true
-  // 模拟API调用
-  setTimeout(() => {
-    categories.value = [
-      { id: 1, categoryName: '流行', description: '流行音乐', createTime: '2023-01-10', sortOrder: 1 },
-      { id: 2, categoryName: '摇滚', description: '摇滚音乐', createTime: '2023-01-11', sortOrder: 2 },
-      { id: 3, categoryName: '民谣', description: '民谣音乐', createTime: '2023-01-12', sortOrder: 3 },
-      { id: 4, categoryName: '爵士', description: '爵士音乐', createTime: '2023-01-13', sortOrder: 4 },
-      { id: 5, categoryName: '古典', description: '古典音乐', createTime: '2023-01-14', sortOrder: 5 }
-    ]
-    isLoading.value = false
-  }, 800)
 }
 
 onMounted(fetchCategories)
@@ -127,9 +120,9 @@ onMounted(fetchCategories)
       <el-table :data="categories" v-loading="isLoading" style="width: 100%; margin-top: 20px;">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="categoryName" label="分类名称" />
-        <el-table-column prop="description" label="描述" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="创建时间" width="120" />
-        <el-table-column prop="sortOrder" label="排序" width="80" />
+        <el-table-column prop="introduction" label="描述" show-overflow-tooltip/>
+        <el-table-column prop="updateTime" label="更新时间" width="200" />
+        <!-- <el-table-column prop="sortOrder" label="排序" width="80" /> -->
         <el-table-column label="操作" width="180">
           <template #default="{ row }">
             <el-button size="small" type="primary" @click="handleEdit(row)">编辑</el-button>
@@ -147,15 +140,15 @@ onMounted(fetchCategories)
         </el-form-item>
         <el-form-item label="描述">
           <el-input
-            v-model="formData.description"
+            v-model="formData.introduction"
             type="textarea"
             rows="3"
             placeholder="请输入分类描述"
           />
         </el-form-item>
-        <el-form-item label="排序">
+        <!-- <el-form-item label="排序">
           <el-input-number v-model="formData.sortOrder" :min="0" :max="999" />
-        </el-form-item>
+        </el-form-item> -->
       </el-form>
       <template #footer>
         <span class="dialog-footer">
@@ -181,4 +174,4 @@ onMounted(fetchCategories)
   font-size: 18px;
   font-weight: bold;
 }
-</style> 
+</style>

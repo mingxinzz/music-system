@@ -37,45 +37,45 @@ export const useAuthStore = defineStore('auth', () => {
     userInfo.value = newUserInfo;
   };
 
-  // 获取模拟用户数据
-  const mockUsers = [
-    {
-      id: 1,
-      username: 'admin',
-      password: '123456',
-      name: '管理员',
-      avatar: '',
-      role: 'admin',
-      permissions: rolePermissions.admin
-    },
-    {
-      id: 2,
-      username: 'manager',
-      password: '123456',
-      name: '经理',
-      avatar: '',
-      role: 'manager',
-      permissions: rolePermissions.manager
-    },
-    {
-      id: 3,
-      username: 'reviewer',
-      password: '123456',
-      name: '审核员',
-      avatar: '',
-      role: 'reviewer',
-      permissions: rolePermissions.reviewer
-    },
-    {
-      id: 4,
-      username: 'editor',
-      password: '123456',
-      name: '编辑',
-      avatar: '',
-      role: 'editor',
-      permissions: rolePermissions.editor
-    }
-  ]
+  // // 获取模拟用户数据
+  // const mockUsers = [
+  //   {
+  //     id: 1,
+  //     username: 'admin',
+  //     password: '123456',
+  //     name: '管理员',
+  //     avatar: '',
+  //     role: 'admin',
+  //     permissions: rolePermissions.admin
+  //   },
+  //   {
+  //     id: 2,
+  //     username: 'manager',
+  //     password: '123456',
+  //     name: '经理',
+  //     avatar: '',
+  //     role: 'manager',
+  //     permissions: rolePermissions.manager
+  //   },
+  //   {
+  //     id: 3,
+  //     username: 'reviewer',
+  //     password: '123456',
+  //     name: '审核员',
+  //     avatar: '',
+  //     role: 'reviewer',
+  //     permissions: rolePermissions.reviewer
+  //   },
+  //   {
+  //     id: 4,
+  //     username: 'editor',
+  //     password: '123456',
+  //     name: '编辑',
+  //     avatar: '',
+  //     role: 'editor',
+  //     permissions: rolePermissions.editor
+  //   }
+  // ]
 
   // 计算属性
   const isLoggedIn = computed(() => !!token.value)
@@ -86,50 +86,22 @@ export const useAuthStore = defineStore('auth', () => {
     return userInfo.value.permissions.includes(permission)
   }
 
-  // 登录
-  // const login = async (username: string, password: string) => {
-  //   isLoading.value = true
-  //   try {
-  //     // 模拟API调用
-  //     const user = mockUsers.find(u => u.username === username && u.password === password)
-
-  //     if (!user) {
-  //       throw new Error('用户名或密码错误')
-  //     }
-
-  //     // 模拟获取 token 和用户信息
-  //     const mockToken = `token_${Date.now()}_${user.id}`
-  //     localStorage.setItem('token', mockToken)
-  //     token.value = mockToken
-
-  //     // 存储用户信息，去除密码等敏感信息
-  //     const { password: _, ...safeUserInfo } = user
-  //     userInfo.value = safeUserInfo as UserInfo
-
-  //     return true
-  //   } catch (error) {
-  //     console.error('登录失败:', error)
-  //     return false
-  //   } finally {
-  //     isLoading.value = false
-  //   }
-  // }
-
   // 注销
-  // const logout = () => {
-  //   localStorage.removeItem('token')
-  //   token.value = null
-  //   userInfo.value = null
-  //   router.push('/login')
-  // }
+  const logout = () => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('userInfo')
+    token.value = null
+    userInfo.value = null
+    router.push('/login')
+  }
 
   // 获取用户信息
-  const getUserInfo = async () => {
-    if (!token.value) return null
+  // const getUserInfo = async () => {
+  //   if (!token.value) return null
 
-    if (userInfo.value) return userInfo.value
+  //   if (userInfo.value) return userInfo.value
 
-    isLoading.value = true
+  //   isLoading.value = true
     // try {
     //   // 模拟API调用，通过token获取用户信息
     //   // 在实际项目中，这里应该调用后端API
@@ -153,7 +125,7 @@ export const useAuthStore = defineStore('auth', () => {
     // } finally {
     //   isLoading.value = false
     // }
-  }
+  // }
 
   return {
     token,
@@ -162,8 +134,8 @@ export const useAuthStore = defineStore('auth', () => {
     isLoading,
     rolePermissions,
     // login,
-    // logout,
-    getUserInfo,
+    logout,
+    // getUserInfo,
     setUserInfo,
     hasPermission
   }

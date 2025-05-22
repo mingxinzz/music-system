@@ -3,7 +3,7 @@ import request from '../index'
 // 获取歌手列表
 export function getArtistList(params?: any) {
   return request({
-    url: '/artists',
+    url: '/artists/page',
     method: 'get',
     params
   })
@@ -27,18 +27,22 @@ export function createArtist(data: any) {
 }
 
 // 更新歌手
-export function updateArtist(id: number, data: any) {
+export function updateArtist(data: any) {
+  // console.log(id,data)
   return request({
-    url: `/artists/${id}`,
+    url: `/artists`,
     method: 'put',
     data
   })
 }
 
 // 删除歌手
-export function deleteArtist(id: number) {
+export function deleteArtist(id: array) {
   return request({
-    url: `/artists/${id}`,
-    method: 'delete'
+    url: `/artists`,
+    method: 'delete',
+    params:{
+      ids:id
+    }
   })
 }

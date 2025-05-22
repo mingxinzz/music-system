@@ -2,16 +2,20 @@
 import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAuthStore } from '../../stores/auth'
+import {getMusicList, createMusic, updateMusic, deleteMusic} from '../../api/modules/music'
+import {getCategoryList} from '../../api/modules/categories'
+import {getAlbumList} from '../../api/modules/albums'
+import {getArtistList} from '../../api/modules/artist'
 
 interface Music {
   id: number
   title: string
-  artist: string
-  album: string
-  duration?: string
+  artistName: string
+  albumTitle: string
+  time?: string
   releaseDate: string
-  status: string
-  category?: string
+  // status: string
+  categoryName?: string
 }
 
 const musicList = ref<Music[]>([])
@@ -21,12 +25,12 @@ const dialogTitle = ref('新增音乐')
 const isEdit = ref(false)
 const formData = reactive<Omit<Music, 'id'> & { id?: number }>({
   title: '',
-  artist: '',
-  album: '',
-  duration: '',
+  artistName: '',
+  albumTitle: '',
+  time: '',
   releaseDate: '',
   status: '待审核',
-  category: ''
+  categoryName: ''
 })
 
 const searchTitle = ref('')
@@ -43,29 +47,107 @@ const statusOptions = [
   { value: '已拒绝', label: '已拒绝' }
 ]
 
-const categoryOptions = [
-  { value: '流行', label: '流行' },
-  { value: '摇滚', label: '摇滚' },
-  { value: '民谣', label: '民谣' },
-  { value: '爵士', label: '爵士' },
-  { value: '古典', label: '古典' }
+let categoryOptions = [
+  // { value: '流行', label: '流行' },
+  // { value: '摇滚', label: '摇滚' },
+  // { value: '民谣', label: '民谣' },
+  // { value: '爵士', label: '爵士' },
+  // { value: '古典', label: '古典' }
 ]
+let albumOptions = []
+let artistOptions = []
 
 // 获取权限信息
 const authStore = useAuthStore()
 const canReview = computed(() => authStore.hasPermission('review'))
 const canEdit = computed(() => authStore.hasPermission('music'))
 
+// 获取分类名称与ID的映射关系
+let categoryMap = ref<{ [key: string]: number }>({})
+async function fetchCategories(){
+  const categories = ref<any[]>([])
+  try {
+    const params:any = {}
+    params.page = 1
+    params.pageSize = 100
+    const res = await getCategoryList(params)
+    categories.value = res.records || []
+    // console.log(categories.value)
+    categoryMap = categories.value.reduce((acc: { [key: string]: number }, category: any) => {
+      acc[category.categoryName] = category.id;
+    return acc;
+    }, {});
+    console.log(categoryMap);
+    categoryOptions = categories.value.map((category: any) => ({
+      value: category.categoryName,
+      label: category.categoryName
+    }));
+  } catch (error) {
+    ElMessage.error('获取分类列表失败')
+    categories.value = []
+  }
+}
+// 获取专辑名称与ID的映射关系
+let albumMap = ref<{ [key: string]: number }>({})
+async function fetchAlbums(){
+  const albums = ref<any[]>([])
+  try {
+    const params:any = {}
+    params.page = 1
+    params.pageSize = 100
+    const res = await getAlbumList(params)
+    // console.log('res',res.records)
+    albums.value = res.records || []
+    albumMap = albums.value.reduce((acc: { [key: string]: number }, album: any) => {
+      acc[album.title] = album.id;
+    return acc;
+    }, {});
+    albumOptions = albums.value.map((album: any) => ({
+      value: album.title,
+      label: album.title
+    }));
+    // console.log('albumop',albumOptions)
+  } catch (error) {
+    ElMessage.error('获取专辑列表失败')
+    albums.value = []
+  }
+}
+//获取歌手名称与ID的映射关系
+let artistMap = ref<{ [key: string]: number }>({})
+async function fetchArtists(){
+  const artists = ref<any[]>([])
+  try {
+    const params:any = {}
+    params.page = 1
+    params.pageSize = 100
+    const res = await getArtistList(params)
+    console.log('res',res.records)
+    artists.value = res.records || []
+    artistMap = artists.value.reduce((acc: { [key: string]: number }, artist: any) => {
+      acc[artist.name] = artist.id;
+    return acc;
+    }, {});
+    artistOptions = artists.value.map((artist: any) => ({
+      value: artist.name,
+      label: artist.name
+    }));
+    // console.log('artistop',artistOptions)
+  } catch (error) {
+    ElMessage.error('获取歌手列表失败')
+    artists.value = []
+  }
+}
+
 // 重置表单
 function resetForm() {
   formData.id = undefined
   formData.title = ''
-  formData.artist = ''
-  formData.album = ''
-  formData.duration = ''
+  formData.artistName = ''
+  formData.albumTitle = ''
+  formData.time = ''
   formData.releaseDate = ''
   formData.status = '待审核'
-  formData.category = ''
+  formData.categoryName = ''
 }
 
 // 打开新增对话框
@@ -92,12 +174,13 @@ function handleEdit(row: Music) {
   isEdit.value = true
   formData.id = row.id
   formData.title = row.title
-  formData.artist = row.artist
-  formData.album = row.album
-  formData.duration = row.duration || ''
+  formData.artistName = row.artistName
+  formData.albumTitle = row.albumTitle
+  formData.time = row.time || ''
   formData.releaseDate = row.releaseDate
   formData.status = row.status
-  formData.category = row.category || ''
+  formData.updateTime = row.updateTime
+  formData.categoryName = row.categoryName || ''
   dialogVisible.value = true
 }
 
@@ -112,62 +195,119 @@ function handleDelete(id: number) {
     confirmButtonText: '确认',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    musicList.value = musicList.value.filter(item => item.id !== id)
-    ElMessage.success('删除成功')
+  }).then(async () => {
+    try {
+      await deleteMusic(id)
+      ElMessage.success('删除成功')
+      fetchMusic()
+    } catch (error) {
+      ElMessage.error('删除失败')
+    }
   }).catch(() => { })
 }
 
 // 提交表单
-function submitForm() {
+async function submitForm() {
   if (!formData.title) {
     ElMessage.warning('音乐名称不能为空')
     return
   }
 
-  if (!formData.artist) {
+  if (!formData.artistName) {
     ElMessage.warning('歌手不能为空')
     return
   }
 
-  if (!formData.album) {
+  if (!formData.albumTitle) {
     ElMessage.warning('专辑不能为空')
     return
   }
 
-  if (isEdit.value) {
-    // 编辑模式
-    const index = musicList.value.findIndex(item => item.id === formData.id)
-    if (index !== -1) {
-      musicList.value[index] = {
-        id: formData.id!,
-        title: formData.title,
-        artist: formData.artist,
-        album: formData.album,
-        duration: formData.duration,
-        releaseDate: formData.releaseDate,
-        status: formData.status,
-        category: formData.category
+  try {
+    if (isEdit.value) {
+      if(formData.categoryName){
+        const categoryId = categoryMap[formData.categoryName];
+        if (categoryId) {
+          formData.categoryId = categoryId;
+        } else {
+          ElMessage.warning('分类名称不存在');
+          return;
+        }
       }
+      if(formData.albumTitle){
+        const albumId = albumMap[formData.albumTitle];
+        if (albumId) {
+          formData.albumId = albumId;
+        } else {
+          ElMessage.warning('专辑名称不存在');
+          return;
+        }
+      }
+      if(formData.artistName){
+        const artistId = artistMap[formData.artistName];
+        if (artistId) {
+          formData.artistId = artistId;
+        } else {
+          ElMessage.warning('歌手名称不存在');
+          return;
+        }
+      }
+      await updateMusic({
+        id: formData.id,
+        title: formData.title,
+        artistId: formData.artistId,
+        // albumTitle: formData.albumTitle,
+        time: formData.time,
+        releaseDate: formData.releaseDate,
+        // status: formData.status,
+        categoryId: formData.categoryId
+      })
       ElMessage.success('编辑成功')
+    } else {
+      if(formData.categoryName){
+        const categoryId = categoryMap[formData.categoryName];
+        if (categoryId) {
+          formData.categoryId = categoryId;
+        } else {
+          ElMessage.warning('分类名称不存在');
+          return;
+        }
+      }
+      if(formData.albumTitle){
+        const albumId = albumMap[formData.albumTitle];
+        if (albumId) {
+          formData.albumId = albumId;
+        } else {
+          ElMessage.warning('专辑名称不存在');
+          return;
+        }
+      }
+      if(formData.artistName){
+        const artistId = artistMap[formData.artistName];
+        if (artistId) {
+          formData.artistId = artistId;
+        } else {
+          ElMessage.warning('歌手名称不存在');
+          return;
+        }
+      }
+      await createMusic({
+        title: formData.title,
+        artistId: formData.artistId,
+        // albumTitle: formData.albumTitle,
+        time: formData.time,
+        releaseDate: formData.releaseDate,
+        // status: formData.status,
+        categoryId: formData.categoryId,
+        albumId:formData.albumId
+      })
+      ElMessage.success('添加成功')
     }
-  } else {
-    // 新增模式
-    const newId = Math.max(...musicList.value.map(item => item.id), 0) + 1
-    musicList.value.push({
-      id: newId,
-      title: formData.title,
-      artist: formData.artist,
-      album: formData.album,
-      duration: formData.duration,
-      releaseDate: formData.releaseDate,
-      status: formData.status,
-      category: formData.category
-    })
-    ElMessage.success('添加成功')
+    dialogVisible.value = false
+    fetchMusic()
+  } catch (error) {
+    ElMessage.error(isEdit.value ? '编辑失败' : '添加失败')
   }
-
-  dialogVisible.value = false
 }
 
 // 批量通过审核
@@ -221,50 +361,32 @@ function handleSelectionChange(selection: Music[]) {
 }
 
 // 获取音乐列表
-function fetchMusic() {
+async function fetchMusic() {
   isLoading.value = true
-  // 模拟API调用
-  setTimeout(() => {
-    // 这里应该是实际的API调用，现在使用模拟数据
-    const mockData = [
-      { id: 1, title: '七里香', artist: '周杰伦', album: '七里香', duration: '4:26', releaseDate: '2004-08-03', status: '已通过', category: '流行' },
-      { id: 2, title: '晴天', artist: '周杰伦', album: '叶惠美', duration: '4:28', releaseDate: '2003-07-31', status: '已通过', category: '流行' },
-      { id: 3, title: '光年之外', artist: '邓紫棋', album: '新的心跳', duration: '3:58', releaseDate: '2016-12-27', status: '待审核', category: '流行' }
-    ]
-    
-    let filteredData = mockData
-
-    // 现有过滤条件
-    if (searchTitle.value) {
-      filteredData = filteredData.filter(item => item.title.includes(searchTitle.value))
-    }
-    if (searchArtist.value) {
-      filteredData = filteredData.filter(item => item.artist.includes(searchArtist.value))
-    }
-    if (searchStatus.value) {
-      filteredData = filteredData.filter(item => item.status === searchStatus.value)
-    }
-
-    // 新增过滤条件
-    if (searchAlbum.value) { // 专辑过滤
-      filteredData = filteredData.filter(item => item.album.includes(searchAlbum.value))
-    }
-    if (searchCategory.value) { // 分类过滤
-      filteredData = filteredData.filter(item => item.category === searchCategory.value)
-    }
-    if (startReleaseDate.value) { // 开始日期过滤
-      filteredData = filteredData.filter(item => item.releaseDate >= startReleaseDate.value)
-    }
-    if (endReleaseDate.value) { // 截止日期过滤
-      filteredData = filteredData.filter(item => item.releaseDate <= endReleaseDate.value)
-    }
-
-    musicList.value = filteredData
+  try {
+    const params: any = {}
+    if (searchTitle.value) params.title = searchTitle.value
+    if (searchArtist.value) params.artistName = searchArtist.value
+    if (searchAlbum.value) params.albumTitle = searchAlbum.value
+    if (searchCategory.value) params.categoryName = searchCategory.value
+    if (startReleaseDate.value) params.beginTime = startReleaseDate.value
+    if (endReleaseDate.value) params.endTime = endReleaseDate.value
+    params.page = 1
+    params.pageSize = 100
+    const res = await getMusicList(params)
+    musicList.value = res.records || []
+  } catch (error) {
+    ElMessage.error('获取音乐列表失败')
+    musicList.value = []
+  } finally {
     isLoading.value = false
-  }, 800)
+  }
 }
 
 onMounted(fetchMusic)
+onMounted(fetchCategories)
+onMounted(fetchAlbums)
+onMounted(fetchArtists)
 </script>
 
 <template>
@@ -295,9 +417,9 @@ onMounted(fetchMusic)
           <el-select v-model="searchCategory" placeholder="音乐分类" clearable style="width: 150px;"> <!-- 新增分类搜索 -->
             <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
-          <el-select v-model="searchStatus" placeholder="审核状态" clearable style="width: 120px;">
+          <!-- <el-select v-model="searchStatus" placeholder="审核状态" clearable style="width: 120px;">
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
+          </el-select> -->
           <el-button type="primary" @click="handleSearch">搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
         </div>
@@ -311,18 +433,19 @@ onMounted(fetchMusic)
         @selection-change="handleSelectionChange">
         <el-table-column v-if="canReview" type="selection" width="55" />
         <el-table-column prop="title" label="歌曲名称" show-overflow-tooltip />
-        <el-table-column prop="artist" label="歌手" show-overflow-tooltip />
-        <el-table-column prop="album" label="专辑" show-overflow-tooltip />
-        <el-table-column prop="duration" label="时长" width="80" />
+        <el-table-column prop="artistName" label="歌手" show-overflow-tooltip />
+        <el-table-column prop="albumTitle" label="专辑" show-overflow-tooltip />
+        <el-table-column prop="time" label="时长" width="80" />
         <el-table-column prop="releaseDate" label="发行日期" width="120" />
-        <el-table-column prop="category" label="分类" width="80" />
-        <el-table-column prop="status" label="审核状态" width="100">
+        <el-table-column prop="categoryName" label="分类" width="80" />
+        <!-- <el-table-column prop="status" label="审核状态" width="100">
           <template #default="{ row }">
             <el-tag :type="row.status === '已通过' ? 'success' : row.status === '待审核' ? 'warning' : 'danger'">
               {{ row.status }}
             </el-tag>
           </template>
-        </el-table-column>
+        </el-table-column> -->
+          <el-table-column prop="updateTime" label="修改日期" width="180" />
         <el-table-column label="操作" width="180">
           <template #default="{ row }">
             <permission-wrapper permission="music" :show-placeholder="false">
@@ -340,17 +463,27 @@ onMounted(fetchMusic)
         <el-form-item label="歌曲名称" required>
           <el-input v-model="formData.title" placeholder="请输入歌曲名称" />
         </el-form-item>
+        <!-- <el-form-item label="歌手" required>
+          <el-input v-model="formData.artistName" placeholder="请输入歌手姓名" />
+        </el-form-item> -->
         <el-form-item label="歌手" required>
-          <el-input v-model="formData.artist" placeholder="请输入歌手姓名" />
-        </el-form-item>
-        <el-form-item label="专辑" required>
-          <el-input v-model="formData.album" placeholder="请输入专辑名称" />
-        </el-form-item>
+          <el-select v-model="formData.artistName" placeholder="请输入歌手姓名" style="width: 100%;">
+            <el-option v-for="item in artistOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+          </el-form-item>
+        <!-- <el-form-item label="专辑" required>
+          <el-input v-model="formData.albumTitle" placeholder="请输入专辑名称" />
+        </el-form-item> -->
+        <el-form-item label="专辑">
+          <el-select v-model="formData.albumTitle" placeholder="请选择专辑" style="width: 100%;">
+            <el-option v-for="item in albumOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+          </el-form-item>
         <el-form-item label="时长">
-          <el-input v-model="formData.duration" placeholder="请输入时长，如3:45" />
+          <el-input v-model="formData.time" placeholder="请输入时长，如03:45" />
         </el-form-item>
         <el-form-item label="分类">
-          <el-select v-model="formData.category" placeholder="请选择分类" style="width: 100%;">
+          <el-select v-model="formData.categoryName" placeholder="请选择分类" style="width: 100%;">
             <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
@@ -358,11 +491,15 @@ onMounted(fetchMusic)
           <el-date-picker v-model="formData.releaseDate" type="date" placeholder="选择日期" format="YYYY-MM-DD"
             value-format="YYYY-MM-DD" style="width: 100%;" />
         </el-form-item>
-        <el-form-item v-if="canReview" label="审核状态">
+        <!-- <el-form-item v-if="canReview" label="审核状态">
           <el-select v-model="formData.status" placeholder="请选择审核状态" style="width: 100%;">
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
-        </el-form-item>
+        </el-form-item> -->
+        <!-- <el-form-item label="修改日期">
+          <el-date-picker v-model="formData.updateTime" type="date" placeholder="选择日期" format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD" style="width: 100%;" />
+        </el-form-item> -->
       </el-form>
       <template #footer>
         <span class="dialog-footer">

@@ -49,30 +49,35 @@ async function handleLogin() {
     if (response && response.token) {
       localStorage.setItem('token', response.token) // 存储 token
 
+      let userInfo = {
+        id: response.id,
+        username: response.username,
+        name: response.name,
+        // avatar: '',
+        identity: response.identity,
+        role:(response.identity === 0 ? '管理员' : response.identity === 1 ? '员工（编辑）' : response.identity === 2 ? '审核员' : ''),
+      }
       let successMessage = '登录成功';
-      // 检查是否为管理员 (id === 1)
-      if (response.id === 1) {
+      console.log('response.identity', response.identity) // 更清晰的日志信息
+      // 检查是否为管理员 (id === 0)
+      if (response.identity === 0) {
         localStorage.setItem('isAdmin', 'true');
         successMessage = '管理员登录成功！';
-        localStorage.setItem('userInfo', JSON.stringify({
-          id: 1,
-          username: 'admin',
-          name: '管理员',
-          avatar: '',
-          role: 'admin',
-          permissions: authStore.rolePermissions.admin
-        }));
-        authStore.setUserInfo({
-          id: 1,
-          username: 'admin',
-          name: '管理员',
-          avatar: '',
-          role: 'admin',
-          permissions: authStore.rolePermissions.admin
-        })
-      } else {
-        // 如果不是管理员，确保移除可能存在的 isAdmin 标志
-        localStorage.removeItem('isAdmin');
+        userInfo.permissions = authStore.rolePermissions.admin;
+        localStorage.setItem('userInfo', JSON.stringify(userInfo));
+        authStore.setUserInfo(userInfo)
+      } else if (response.identity === 1) { //检查是否为员工 (id === 2)
+        localStorage.setItem('isEmployee', 'true');
+        successMessage = '员工（编辑）登录成功！';
+        userInfo.permissions = authStore.rolePermissions.editor;
+        localStorage.setItem('userInfo', JSON.stringify(userInfo));
+        authStore.setUserInfo(userInfo);
+      } else if (response.identity === 2) { //检查是否为审核员 (id === 2)
+        localStorage.setItem('isReviewer', 'true');
+        successMessage = '审核员登录成功！';
+        userInfo.permissions = authStore.rolePermissions.reviewer;
+        localStorage.setItem('userInfo', JSON.stringify(userInfo));
+        authStore.setUserInfo(userInfo);
       }
 
       // 如果后端返回了 userInfo，则存储它

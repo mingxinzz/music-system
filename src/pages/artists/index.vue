@@ -69,7 +69,8 @@ function handleDelete(id: number) {
     type: 'warning'
   }).then(async () => {
     try {
-      await deleteArtist(id) // 调用删除API
+      const id_array:number[] = [id]
+      await deleteArtist(id_array) // 调用删除API
       ElMessage.success('删除成功')
       fetchArtists() // 重新获取列表
     } catch (error) {
@@ -88,11 +89,13 @@ async function submitForm() {
   try {
     if (isEdit.value) {
       // 编辑模式
-      await updateArtist(formData.id!, { // 调用更新API
+      formData.gender = genderMapping(formData.gender)  // 转换gende
+      await updateArtist({ // 调用更新API
         name: formData.name,
         gender: formData.gender,
         birthDate: formData.birthDate,
-        introduction: formData.introduction
+        introduction: formData.introduction,
+        id: formData.id
       })
       ElMessage.success('编辑成功')
     } else {
@@ -125,31 +128,57 @@ function resetSearch() {  // 新增重置函数
   endBirthDate.value = ''
   fetchArtists()
 }
-
+function genderMapping(gender: any) {
+      if(gender == '女'){
+        gender = 0
+      }else if(gender == '男'){
+        gender = 1}
+        else if(gender == '组合'){
+          gender = 2
+        }
+      return gender
+}
 // 获取歌手列表
 async function fetchArtists() {
   isLoading.value = true
   try {
     const params: any = {}
     if (searchName.value) {
-      params.name_like = searchName.value // 后端一般用 name_like 进行模糊查询
+      params.name = searchName.value
     }
     if (searchGender.value) {
       params.gender = searchGender.value
+      params.gender = genderMapping(params.gender)
     }
     // 对于日期范围，需要和后端确认API如何接收参数
     // 假设后端接收 birthDate_gte (大于等于) 和 birthDate_lte (小于等于)
+    console.log('startBirthDate.value',typeof(startBirthDate.value))
     if (startBirthDate.value) {
-      params.birthDate_gte = startBirthDate.value
+      params.beginTime = startBirthDate.value
     }
     if (endBirthDate.value) {
-      params.birthDate_lte = endBirthDate.value
+      params.endTime = endBirthDate.value
     }
 
-    console.log(params)
+    console.log('params',params)
+    params.page = 1
+    params.pageSize = 10
     const res = await getArtistList(params) // 调用获取列表API
-    artists.value = res.data // 假设API返回的数据在 res.data 中
+    console.log('res.records',res.records)
+    artists.value = res.records
+
+    // 遍历artists，转换gender字段
+    artists.value.forEach(item => {
+      if (item.gender == 0) {
+        item.gender = '女'
+      } else if (item.gender == 1) {
+        item.gender = '男'
+      } else if (item.gender == 2) {
+        item.gender = '组合'
+      }
+    })
   } catch (error) {
+    console.error('获取歌手列表失败', error)
     ElMessage.error('获取歌手列表失败')
     artists.value = [] // 出错时清空列表或显示错误提示
   } finally {

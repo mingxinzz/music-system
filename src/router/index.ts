@@ -171,7 +171,7 @@ router.beforeEach(async (to, from, next) => {
   }
 
   // 确保获取用户信息
-  await authStore.getUserInfo()
+  // await authStore.getUserInfo()
 
   // 权限检查
   if (to.meta.permission && !authStore.hasPermission(to.meta.permission as string)) {

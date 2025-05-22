@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  getAlbumList,
+  createAlbum,
+  updateAlbum,
+  deleteAlbum
+} from '../../api/modules/albums'
 
 interface Album {
   id: number
@@ -59,59 +65,80 @@ function handleEdit(row: Album) {
   dialogVisible.value = true
 }
 
+// 获取专辑列表
+async function fetchAlbums() {
+  isLoading.value = true
+  try {
+    const params: any = {}
+    if (searchTitle.value) params.title = searchTitle.value
+    if (searchArtist.value) params.artistName = searchArtist.value
+    if (startReleaseDate.value) params.beginTime = startReleaseDate.value
+    if (endReleaseDate.value) params.endTime = endReleaseDate.value
+    params.page = 1
+    params.pageSize = 100
+    const res = await getAlbumList(params)
+    albums.value = res.records || []
+  } catch (error) {
+    ElMessage.error('获取专辑列表失败')
+    albums.value = []
+  } finally {
+    isLoading.value = false
+  }
+}
+
 // 删除专辑
 function handleDelete(id: number) {
   ElMessageBox.confirm('确认删除该专辑信息?', '提示', {
     confirmButtonText: '确认',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    albums.value = albums.value.filter(item => item.id !== id)
-    ElMessage.success('删除成功')
+  }).then(async () => {
+    try {
+      await deleteAlbum(id)
+      ElMessage.success('删除成功')
+      fetchAlbums()
+    } catch (error) {
+      ElMessage.error('删除失败')
+    }
   }).catch(() => { })
 }
 
 // 提交表单
-function submitForm() {
+async function submitForm() {
   if (!formData.title) {
     ElMessage.warning('专辑名称不能为空')
     return
   }
-
   if (!formData.artist) {
     ElMessage.warning('歌手不能为空')
     return
   }
-
-  if (isEdit.value) {
-    // 编辑模式
-    const index = albums.value.findIndex(item => item.id === formData.id)
-    if (index !== -1) {
-      albums.value[index] = {
-        id: formData.id!,
+  try {
+    if (isEdit.value) {
+      await updateAlbum({
+        id: formData.id,
         title: formData.title,
         artist: formData.artist,
         releaseDate: formData.releaseDate,
         introduction: formData.introduction,
         coverUrl: formData.coverUrl
-      }
+      })
       ElMessage.success('编辑成功')
+    } else {
+      await createAlbum({
+        title: formData.title,
+        artistId: formData.artist,
+        releaseDate: formData.releaseDate,
+        introduction: formData.introduction,
+        coverImagePath: formData.coverUrl
+      })
+      ElMessage.success('添加成功')
     }
-  } else {
-    // 新增模式
-    const newId = Math.max(...albums.value.map(item => item.id), 0) + 1
-    albums.value.push({
-      id: newId,
-      title: formData.title,
-      artist: formData.artist,
-      releaseDate: formData.releaseDate,
-      introduction: formData.introduction,
-      coverUrl: formData.coverUrl
-    })
-    ElMessage.success('添加成功')
+    dialogVisible.value = false
+    fetchAlbums()
+  } catch (error) {
+    ElMessage.error(isEdit.value ? '编辑失败' : '添加失败')
   }
-
-  dialogVisible.value = false
 }
 
 // 搜索功能
@@ -128,45 +155,7 @@ function resetSearch() {
   fetchAlbums()
 }
 
-// 获取专辑列表
-function fetchAlbums() {
-  isLoading.value = true
-  // 模拟API调用
-  setTimeout(() => {
-    // 这里应该是实际的API调用，现在使用模拟数据
-    const mockData = [
-      { id: 1, title: '七里香', artist: '周杰伦', releaseDate: '2004-08-03', introduction: '周杰伦第五张专辑', coverUrl: '' },
-      { id: 2, title: '魔杰座', artist: '周杰伦', releaseDate: '2008-10-14', introduction: '周杰伦第九张专辑', coverUrl: '' },
-      { id: 3, title: '范特西', artist: '周杰伦', releaseDate: '2001-09-14', introduction: '周杰伦第二张专辑', coverUrl: '' },
-      { id: 4, title: '新的心跳', artist: '邓紫棋', releaseDate: '2015-12-18', introduction: '邓紫棋专辑', coverUrl: '' },
-      { id: 5, title: '18', artist: '陈奕迅', releaseDate: '2020-01-10', introduction: '陈奕迅专辑', coverUrl: '' }
-    ]
-
-    // 根据搜索条件过滤
-    let filteredData = mockData
-
-    if (searchTitle.value) {
-      filteredData = filteredData.filter(item => item.title.includes(searchTitle.value))
-    }
-
-    if (searchArtist.value) {
-      filteredData = filteredData.filter(item => item.artist.includes(searchArtist.value))
-    }
-
-    // 添加日期范围过滤
-    if (startReleaseDate.value) {
-      filteredData = filteredData.filter(item => item.releaseDate >= startReleaseDate.value)
-    }
-
-    if (endReleaseDate.value) {
-      filteredData = filteredData.filter(item => item.releaseDate <= endReleaseDate.value)
-    }
-
-    albums.value = filteredData
-    isLoading.value = false
-  }, 500)
-}
-
+// 页面加载时获取专辑列表
 onMounted(fetchAlbums)
 </script>
 
